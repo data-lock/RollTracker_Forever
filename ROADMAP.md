@@ -16,9 +16,11 @@ Help one raid leader distribute loot from a single window. Raiders should only n
 
 ## 0.3.0 · One-window interface
 
-- [ ] Add Rolls, Queue, History and Raid views with an item header, timer, standings, waiting counts and action buttons.
-- [ ] Show class colors, icons, quality tooltips, a highlighted leader and clear invalid-roll reasons.
-- [ ] Save position, scale, opacity and compact mode. Check Blizzard and ElvUI layouts.
+- [x] Add the Rolls item header, timer, standings, response counts and action buttons.
+- [x] Show class colors, icons, item tooltips, highlighted leaders and reasons for excluded rolls.
+- [x] Save position, scale, background opacity and compact mode.
+- [ ] Verify the new view in Blizzard and ElvUI layouts, including a 40-player raid.
+- [ ] Add Queue, History and Raid views as their data becomes available.
 
 ## 0.4.0 · Roll decisions
 

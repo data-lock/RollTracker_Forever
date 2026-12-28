@@ -1,0 +1,98 @@
+local widget, rows, buttons = {}, {}, {}
+function widget:SetScript(key, fn) self[key] = fn end
+widget.HookScript = widget.SetScript
+function widget:GetScrollChild() return self.child end
+function widget:GetWidth() return 360 end
+function widget:SetHeight(h) self.height=h end
+function widget:SetText(text) self.text=text end
+function widget:SetValue(value) self.value=value end
+function widget:Show() self.shown=true end
+function widget:Hide() self.shown=false end
+function widget:CreateFontString() return CreateFrame("Text") end
+function widget:CreateTexture() return CreateFrame("Texture") end
+for _, method in ipairs({"SetPoint","SetWidth","SetSize","SetAllPoints","ClearAllPoints",
+    "SetJustifyH","SetWordWrap","SetClampedToScreen","SetBackdrop","SetBackdropColor",
+    "SetBackdropBorderColor","SetColorTexture","SetHighlightTexture","SetStatusBarTexture",
+    "SetMinMaxValues","SetStatusBarColor","EnableMouse","UpdateScrollChildRect"}) do
+    widget[method] = function() end
+end
+local child
+function CreateFrame(kind, _, parent)
+    local obj = setmetatable({}, {__index=widget})
+    if kind == "Button" then
+        buttons[#buttons+1] = obj
+        if parent == child then rows[#rows+1] = obj end
+    elseif kind == "StatusBar" then
+        timer = obj
+    end
+    return obj
+end
+RollTrackerForeverMainWindow = CreateFrame("Frame")
+RollTrackerForeverFrame = CreateFrame("Frame")
+RollTrackerForeverFrameStatusText = CreateFrame("Text")
+RollTrackerForeverFrameRollScrollFrame = CreateFrame("ScrollFrame")
+child = CreateFrame("Frame")
+RollTrackerForeverFrameRollScrollFrame.child = child
+for _, suffix in ipairs({"Roll","Greed","Pass","Announce","Clear","NotRolled"}) do
+    _G["RollTrackerForeverFrame"..suffix.."Button"] = CreateFrame("Control")
+end
+RTC.DB = {AnnounceIgnoreDouble=true, AnnounceRejectOutBounds=true,
+    ColorNormal={},ColorInfo={},ColorGuild={},ColorCheat={},DefaultCD=10}
+RTC.L = {BtnClear="Clear",BtnUndo="Undo", MsgAnnounce="%s %d", MsgAnnounceTie="Tie %s %d",
+    TxtNeed="Need", TxtGreed="Greed"}
+RTC.Notes, RTC.rollUndoArray, RTC.rollNames = {}, {}, {}
+local party = {{name="Ada"},{name="Bob"},{name="Cal"},{name="Dee"}}
+RTC.GetPlayerList = function() return party, {}, true end
+local function roll(name, value, high, count)
+    return {Name=name, Roll=value, Low=1, High=high or 100, Count=count or 1}
+end
+RTC.rollArray = {roll("Ada",20),roll("Bob",70),roll("Ada",99,100,2),roll("Cal",0)}
+RTC.InitRollView(function() end, function() end)
+RTC.RollViewReady = true
+RTC.UpdateRollList()
+local summary = RollTrackerForeverFrameStatusText.text
+assert(summary:find("2 rolled") and summary:find("1 passed") and summary:find("1 waiting"))
+assert(rows[1].playerName == "Bob" and rows[1].state.text:find("Leading"))
+assert(rows[3].state.text:find("Duplicate") and rows[5].playerName == "Dee")
+local message
+RTC.AddChat = function(text) message = text end
+RTC.RollAnnounce()
+assert(message == "RTC: Bob 70")
+RTC.rollArray[1].Roll = 70
+RTC.UpdateRollList()
+assert(rows[1].state.text:find("Tied") and rows[2].state.text:find("Tied"))
+RTC.RollAnnounce()
+assert(message == "RTC: Tie Ada, Bob 70")
+RTC.rollArray = {roll("Ada",50,50),roll("Bob",2)}
+RTC.DB.NeedAndGreed = true
+buttons[1]:OnClick()
+assert(RTC.DB.CompactRolls and rows[1].height == 18 and not rows[5].shown)
+assert(rows[1].playerName == "Bob" and rows[1].state.text:find("Need"))
+RTC.RollAnnounce()
+assert(message == "RTC: Need! Bob 2")
+local now = 5
+GetTime = function() return now end
+RTC.CurrentItem = "Boots"
+RTC.StartCountdown()
+now = 10
+RTC.UpdateRollClock()
+assert(timer.value == 0.5)
+RTC.ClearRolls()
+assert(not RTC.CurrentItem and not RTC.Countdown and timer.value == 0)
+RTC.UndoRolls()
+assert(RTC.CurrentItem == "Boots" and #RTC.rollArray == 2)
+
+-- Grow the pool to raid size, then verify recycled rows and roster counts.
+for i = 5, 40 do party[i] = {name="Member" .. i} end
+RTC.UpdateRollList()
+assert(#rows == 40 and rows[40].shown and rows[40].playerName == "Member40")
+assert(RollTrackerForeverFrameStatusText.text:find("38 waiting"))
+for i = 40, 5, -1 do party[i] = nil end
+RTC.UpdateRollList()
+assert(not rows[40].shown and rows[4].shown)
+RTC.DB.NeedAndGreed = false
+RTC.rollArray = {roll("Ada",100,200),roll("Bob",4)}
+RTC.UpdateRollList()
+assert(rows[1].playerName == "Bob" and rows[2].state.text:find("Invalid range"))
+RTC.RollAnnounce()
+assert(message == "RTC: Bob 4")

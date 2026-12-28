@@ -1,10 +1,18 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0 is a local release. Automated checks passed. Live solo and party verification remains pending.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.3.0-dev.1 previews the new Rolls view. Live testing is pending.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
 Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
+
+## Rolls
+
+Open `/rtf` to see standings. Use `/rtf start [item link]` to announce an item to your group. Hover over the item to inspect it. Right-click Announce or use `/rtf cd 10` to run a countdown that announces the result when it expires.
+
+Gold rows show the current winner or tied leaders under your announcement rules. Duplicate and invalid rolls that were recorded but excluded appear below eligible rolls. The footer counts distinct players. Hover there for the waiting list by class. A question mark indicates an incomplete roster.
+
+Compact reduces row height and hides guild ranks. Use `/rtf config` for window scale and background opacity. Clear stops the countdown. Undo restores the previous rolls and item without restarting the timer.
 
 ## Group loot history
 
