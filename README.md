@@ -1,10 +1,14 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.2 is awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.3 is awaiting in-game testing.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
 Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
+
+## Player notes
+
+Click a name in Rolls, the waiting list or Loot to edit a private note for that realm. Save or press Enter to keep it. Cancel or Escape discards edits. Delete removes the saved note immediately. A scroll icon marks players with notes. Hover over the name to read one.
 
 ## Diagnostics
 
