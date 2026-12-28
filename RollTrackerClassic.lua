@@ -248,18 +248,29 @@ local function readableChat(text)
     return type(text) == "string"
 end
 
-function RTC.PrintVersion()
+local function versionText()
     local version, build, _, interface = GetBuildInfo()
-    print(("%s %s | WoW %s (%s) | Interface %s | %s"):format(
-        RTC.Title, RTC.Version, version, build, interface, GetLocale()))
+    return ("%s %s | WoW %s (%s) | Interface %s | %s"):format(
+        RTC.Title, RTC.Version, version, build, interface, GetLocale())
 end
 
-function RTC.PrintDiagnostics()
-    RTC.PrintVersion()
-    print(("Roll entries %d | Loot records %d | Restricted chat events skipped since reload %d"):format(
-        #RTC.rollArray, #RollTrackerForeverLoot, skippedChat))
-    print(("Need/Greed %s | Ignore duplicates %s | Loot tracking %s"):format(
-        tostring(RTC.DB.NeedAndGreed), tostring(RTC.DB.IgnoreDouble), tostring(RTC.DB.LootTracker.Enable)))
+function RTC.PrintVersion()
+    print(versionText())
+end
+
+function RTC.DiagnosticsText()
+    local function state(enabled) return enabled and "On" or "Off" end
+    return table.concat({
+        versionText(), "",
+        "Session",
+        "Roll entries  " .. #RTC.rollArray,
+        "Loot records  " .. #RollTrackerForeverLoot,
+        "Restricted chat events skipped since reload  " .. skippedChat, "",
+        "Settings",
+        "Need/Greed  " .. state(RTC.DB.NeedAndGreed),
+        "Ignore duplicates  " .. state(RTC.DB.IgnoreDouble),
+        "Loot tracking  " .. state(RTC.DB.LootTracker.Enable),
+    }, "\n")
 end
 
 function RTC.AddChat(msg)
@@ -978,7 +989,7 @@ function RTC.Init ()
 		{{"config","setup","options"},L["SlashConfig"],RTC.Options.Open,1},
 		{"about",L["SlashAbout"],RTC.Options.Open,4},
 		{"version","Show addon and client versions",RTC.PrintVersion},
-        {{"diagnostics","diag"},"Show local session and tracking details",RTC.PrintDiagnostics},
+        {{"diagnostics","diag"},"Show local session and tracking details",RTC.ShowDiagnostics},
         {"debug","",{
 				{"%","",RTC.AddRoll}
 			},

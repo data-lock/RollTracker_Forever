@@ -1,6 +1,6 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.1 is awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.2 is awaiting in-game testing.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
@@ -9,7 +9,7 @@ Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable
 ## Diagnostics
 
 - `/rtf version` prints the addon version, client build, interface and locale.
-- `/rtf diag` or `/rtf diagnostics` also prints roll and loot counts, active settings and how many restricted chat events the addon skipped since reload. The count includes non-roll messages. Output stays local and omits player names and chat contents.
+- `/rtf diag` or `/rtf diagnostics` opens a movable window with roll and loot counts, active settings and how many restricted chat events the addon skipped since reload. The count includes non-roll messages. Click **Refresh** to update the snapshot or **Select All** followed by Ctrl+C to copy it. Escape closes the window. Output stays local and omits player names and chat contents.
 
 ## Smoke test
 
