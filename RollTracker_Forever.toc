@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: RollTracker Forever
 ## Notes: Keeps track of /rolls, loot and more
-## Version: 0.2.0
+## Version: 0.3.0-dev.1
 ## Author: GPI / Erytheia-Razorfen
 ## DefaultState: enabled
 ## SavedVariables: RollTrackerForeverDB,RollTrackerForeverLoot
@@ -14,6 +14,8 @@ Window.lua
 PlayerNotes.lua
 GroupLoot.lua
 Diagnostics.lua
+Standings.lua
+RollView.lua
 RollTrackerClassic.lua
 RollTrackerClassic.xml
 

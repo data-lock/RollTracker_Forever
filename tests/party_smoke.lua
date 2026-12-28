@@ -26,6 +26,10 @@ RTC.rollArray, RTC.rollNames, RTC.PassTags = {}, {}, {pass=true}
 RTC.PatternRoll = RTC.Tool.CreatePattern("%s rolls %d (%d-%d)")
 RTC.ShowWindow = function() end
 RTC.UpdateRollList = function() end
+RTC.CurrentItem = "Boots"
+RTC.DB.ClearOnStart = true
+events.CHAT_MSG_PARTY(RTC.MSGPREFIX_START .. "roll or pass", "Ada-Realm")
+assert(RTC.CurrentItem == "Boots" and #RTC.rollArray == 0)
 events.CHAT_MSG_SYSTEM("Ada rolls 74 (1-100)")
 events.CHAT_MSG_SYSTEM("Bob rolls 83 (1-100)")
 events.CHAT_MSG_SYSTEM("Ada rolls 99 (1-100)")

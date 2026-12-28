@@ -13,7 +13,7 @@
 	</Button>
 
 	<Frame name="RollTrackerForeverMainWindow" inherits="BackdropTemplate" parent="UIParent" hidden="true" movable="true" enableMouse="true" frameStrata="HIGH" resizable="true">
-		<Size><AbsDimension x="194" y="170"/></Size>
+		<Size><AbsDimension x="410" y="355"/></Size>
 		<Anchors>
 			<Anchor point="CENTER" x="300" y="0"/>
 		</Anchors>
@@ -106,7 +106,7 @@
 								</Anchor>
 								<Anchor point="BOTTOMRIGHT">
 									<Offset>
-										<AbsDimension x="-2" y="12"/>
+										<AbsDimension x="-2" y="17"/>
 									</Offset>
 								</Anchor>
 							</Anchors>
@@ -229,34 +229,6 @@
 								<Size>
 									<AbsDimension x="30" y="30"/>
 								</Size>
-								<Frames>
-									<SimpleHTML name="RollTrackerRollText">
-
-										
-										<Anchors>
-											<Anchor point="TOPLEFT" relativeTo="RollTrackerForeverFrameRollScrollFrameScrollChild">
-												<Offset>
-													<AbsDimension x="0" y="-2"/>
-												</Offset>
-											</Anchor>
-											
-											<Anchor point="BOTTOMRIGHT" relativeTo="RollTrackerForeverFrameRollScrollFrame">
-												<Offset>
-													<AbsDimension x="0" y="2"/>
-												</Offset>
-											</Anchor>
-							
-										</Anchors>
-										
-										
-										<FontString name="RollTrackerFontString" inherits="ChatFontNormal" justifyH="LEFT" justifyV="TOP">
-											<Size>
-												<AbsDimension x="270" y="0"/>
-											</Size>
-											<Color r="1" g="1" b="1" a="1.0" />
-										</FontString>
-									</SimpleHTML>
-								</Frames>
 							</Frame>
 						</ScrollChild>
 					</ScrollFrame>
