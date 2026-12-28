@@ -757,17 +757,10 @@ local function addPlayerNote(self)
 end
 
 
-local EditEntry
-function RTC.EditNote(entry)
-	StaticPopup_Hide("RollTrackerForever_AddNote")	
-	if entry then 
-		EditEntry=entry		
-		StaticPopup_Show("RollTrackerForever_AddNote", entry)
-	end
-end
-
 function RTC.notes_clear()
-	wipe(RTC.Notes)
+    RTC.CloseNote()
+    wipe(RTC.Notes)
+    RTC.RefreshNotes()
 	DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgNotesCleared"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 	
 end
@@ -792,7 +785,7 @@ local function EnterHyperlink(self,link,text)
 		GameTooltip:ClearLines()
 		
 		local guid=UnitGUID(part[2])
-		if guid then
+		if not (issecretvalue and issecretvalue(guid)) and guid then
 			GameTooltip:SetHyperlink("|Hunit:"..guid.."|h["..part[2].."]|h")
 		else
 			GameTooltip:AddLine(part[2])
@@ -839,51 +832,16 @@ local function initHyperlink(frame)
 	frame:SetHyperlinksEnabled(true);
 	frame:SetScript("OnHyperlinkEnter",EnterHyperlink)
 	frame:SetScript("OnHyperlinkLeave",LeaveHyperlink)	
-	frame:SetScript("OnHyperlinkClick",ClickHyperlink)	
-	
-	if StaticPopupDialogs["RollTrackerForever_AddNote"]==nil then
-		if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
-            and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
-            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, addPlayerNote)
-        elseif GameTooltip:HasScript("OnTooltipSetUnit") then
-            GameTooltip:HookScript("OnTooltipSetUnit", addPlayerNote)
-        end
-		
-		StaticPopupDialogs["RollTrackerForever_AddNote"] = {
-			text = L.MsgAddNote,
-			button1 = ACCEPT,
-			button2 = CANCEL,
-			hasEditBox = 1,
-			maxLetters = 48,
-			countInvisibleLetters = true,
-			editBoxWidth = 350,
-			OnAccept = function(self)
-				RTC.Notes[EditEntry]=self.editBox:GetText()
-			end,
-			OnShow = function(self)
-				self.editBox:SetText(RTC.Notes[EditEntry] or "");
-				self.editBox:SetFocus();
-			end,
-			OnHide = function(self)
-				ChatEdit_FocusActiveWindow();
-				self.editBox:SetText("");			
-			end,
-			EditBoxOnEnterPressed = function(self)
-				local parent = self:GetParent();
-				RTC.Notes[EditEntry]=parent.editBox:GetText()
-				parent:Hide();
-			end,
-			EditBoxOnEscapePressed = function(self)
-				self:GetParent():Hide();
-			end,
-			timeout = 0,
-			exclusive = 1,
-			whileDead = 1,
-			hideOnEscape = 1
-		}
-	
-	end
-	
+	frame:SetScript("OnHyperlinkClick",ClickHyperlink)
+end
+
+local function registerNoteTooltip()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+        and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, addPlayerNote)
+    elseif GameTooltip:HasScript("OnTooltipSetUnit") then
+        GameTooltip:HookScript("OnTooltipSetUnit", addPlayerNote)
+    end
 end
 
 -- Init
@@ -1037,6 +995,7 @@ function RTC.Init ()
 	if LootHistoryFrame then hooksecurefunc(LootHistoryFrame, "Hide", RTC.LootHistoryHide) end
 	
 	
+	registerNoteTooltip()
 	initHyperlink(RollTrackerRollText)
 	initHyperlink(RollTrackerForeverLootFrame_MessageFrame)
 	RTC.OptionsUpdate()
@@ -1309,7 +1268,7 @@ function RTC.FormatRollText (roll,party,partyName)
 	
 	return 	"|Hplayer:"..roll.Name.."|h"..
 			colorTied..string.format("%3d",roll.Roll)..": "..
-			iconClass..colorName.. roll.Name ..colorRank.. rank.."|r "..
+			iconClass..colorName.. roll.Name .. RTC.NoteMarker(roll.Name) ..colorRank.. rank.."|r "..
 			colorCheat..txtRange.."|r "..
 			colorCheat..txtCount.."|h\n"
 
@@ -1361,7 +1320,7 @@ function RTC.UpdateRollList ()
 			if RTC.DB.ShowGuildRank and partyName[p.name] and partyName[p.name].rank then
 				rank=" "..partyName[p.name].rank
 			end
-			gtxt = gtxt.. "|Hplayer:"..p.name.."|h".. iconClass .. p.name ..rank .."|h\n"
+			gtxt = gtxt.. "|Hplayer:"..p.name.."|h".. iconClass .. p.name .. RTC.NoteMarker(p.name) ..rank .."|h\n"
 			RTC.allRolled=false
 		end
 	end
@@ -1662,7 +1621,7 @@ function RTC.LootList_AddItem (loot,frame)
 	local Text
 	
 	if frame==nil then 
-		local name="|Hplayer:"..loot.name.."|h"..iconClass..colorName.. loot.name.."|r|h"
+		local name="|Hplayer:"..loot.name.."|h"..iconClass..colorName.. loot.name..RTC.NoteMarker(loot.name).."|r|h"
 	
 		if RTC.DB.LootTracker.ShortMessage then
 			Text=name.." "..icon..loot.itemLink..stack
