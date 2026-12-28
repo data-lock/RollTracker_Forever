@@ -72,7 +72,7 @@
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						 ToggleLootHistoryFrame()
+						 RollTrackerForever_Addon.LootHistoryShow()
 					</OnClick>
 				</Scripts>
 			</Button>
