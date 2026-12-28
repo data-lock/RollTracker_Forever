@@ -1,6 +1,6 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.3.0-dev.1 previews the new Rolls view. Live testing is pending.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.3.0-dev.2 previews the new Rolls view. Live testing is pending.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 

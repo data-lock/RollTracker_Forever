@@ -24,10 +24,14 @@ for _, key in ipairs({"SetSize", "SetPoint", "SetFrameStrata", "SetClampedToScre
     "ClearFocus", "HighlightText", "SetHyperlinksEnabled", "SetOwner", "ClearLines"}) do
     widget[key] = function() end
 end
-function CreateFrame(kind)
+function CreateFrame(kind, name, parent, template)
     local obj = setmetatable({kind=kind}, {__index=widget})
     if kind == "EditBox" then edit = obj end
-    if kind == "Frame" then window = obj end
+    if kind == "Frame" then
+        assert(template == "DefaultPanelFlatTemplate")
+        window = obj
+        obj.TitleContainer = {TitleText=obj:CreateFontString()}
+    end
     return obj
 end
 MAX_PARTY_MEMBERS = 4

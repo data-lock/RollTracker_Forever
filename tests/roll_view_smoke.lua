@@ -5,6 +5,8 @@ function widget:GetScrollChild() return self.child end
 function widget:GetWidth() return 360 end
 function widget:SetHeight(h) self.height=h end
 function widget:SetText(text) self.text=text end
+function widget:SetAtlas(atlas) self.atlas = atlas end
+function widget:SetShown(shown) self.shown = shown end
 function widget:SetValue(value) self.value=value end
 function widget:Show() self.shown=true end
 function widget:Hide() self.shown=false end
@@ -51,7 +53,10 @@ RTC.InitRollView(function() end, function() end)
 RTC.RollViewReady = true
 RTC.UpdateRollList()
 local summary = RollTrackerForeverFrameStatusText.text
-assert(summary:find("2 rolled") and summary:find("1 passed") and summary:find("1 waiting"))
+local plain = summary:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+assert(plain == "2 rolled     1 passed     1 waiting", plain)
+assert(rows[1].check.atlas == "lootroll-icon-checkmark" and rows[1].check.shown)
+assert(not rows[2].check.shown)
 assert(rows[1].playerName == "Bob" and rows[1].state.text:find("Leading"))
 assert(rows[3].state.text:find("Duplicate") and rows[5].playerName == "Dee")
 local message
@@ -72,7 +77,9 @@ RTC.RollAnnounce()
 assert(message == "RTC: Need! Bob 2")
 local now = 5
 GetTime = function() return now end
-RTC.CurrentItem = "Boots"
+function C_Item.GetItemIconByID(id) assert(id == 123) return 456 end
+RTC.CurrentItem = "|Hitem:123:0|h[Boots]|h"
+RTC.UpdateRollList()
 RTC.StartCountdown()
 now = 10
 RTC.UpdateRollClock()
@@ -80,7 +87,7 @@ assert(timer.value == 0.5)
 RTC.ClearRolls()
 assert(not RTC.CurrentItem and not RTC.Countdown and timer.value == 0)
 RTC.UndoRolls()
-assert(RTC.CurrentItem == "Boots" and #RTC.rollArray == 2)
+assert(RTC.CurrentItem == "|Hitem:123:0|h[Boots]|h" and #RTC.rollArray == 2)
 
 -- Grow the pool to raid size, then verify recycled rows and roster counts.
 for i = 5, 40 do party[i] = {name="Member" .. i} end

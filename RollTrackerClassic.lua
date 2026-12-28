@@ -429,7 +429,7 @@ function RTC.OptionsUpdate()
     db.RollScale = math.max(70, math.min(150, tonumber(db.RollScale) or 100))
     db.RollOpacity = math.max(40, math.min(100, tonumber(db.RollOpacity) or 96))
     RollTrackerForeverMainWindow:SetScale(db.RollScale / 100)
-    RollTrackerForeverMainWindow:SetBackdropColor(0.055, 0.06, 0.08, db.RollOpacity / 100)
+    RollTrackerForeverMainWindow.Bg:SetAlpha(db.RollOpacity / 100)
 	RTC.LootListInit()
 	RTC.CSVListInit()
 	RTC.UpdateRollList()
@@ -826,7 +826,7 @@ function RTC.Init ()
 	end
 	
 	-- Language
-	RollTrackerForeverMainWindowTitle:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. RTC.Title)
+	RollTrackerForeverMainWindow.TitleContainer.TitleText:SetText(RTC.Title)
 	
 	RollTrackerForeverFrameRollButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. L["BtnRoll"])
 	RollTrackerForeverFrameGreedButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconGreed)..L["BtnGreed"])

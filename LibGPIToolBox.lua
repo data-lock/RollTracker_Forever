@@ -711,26 +711,8 @@ local CopyPastFrame
 local CopyPastSavedText
 local CopyPastText
 local function CreateCopyPast()
-	local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    frame:SetFrameStrata("DIALOG")
-	frame:SetBackdrop({
-        bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-        tile = true,
-        edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-        edgeSize = 32,
-        insets = {
-            left = 11,
-            right = 12,
-            top = 12,
-            bottom = 11,
-        },
-    })
-	frame:SetSize(700, 450)
-	frame:SetPoint("CENTER")
-	frame:EnableMouse(true)
-    frame:EnableKeyboard(true)
-	frame:SetMovable(true)
-	frame:SetResizable(true)
+    local frame = Addon.CreateWindow("RollTrackerForeverExport", "RollTracker Forever - Export", 700, 450)
+    frame:SetResizable(true)
 	frame:SetResizeBounds(200,200)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetScript("OnDragStart",function()
@@ -765,7 +747,7 @@ local function CreateCopyPast()
 	local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scrollFrame:SetSize(10, 10)
 	scrollFrame:ClearAllPoints()
-	scrollFrame:SetPoint("TOPLEFT",frame,"TOPLEFT", 20, -20)
+	scrollFrame:SetPoint("TOPLEFT",frame,"TOPLEFT", 20, -38)
 	scrollFrame:SetPoint("RIGHT", -40, 0)
 	scrollFrame:SetPoint("BOTTOM",button,"TOP",0,10)
     

@@ -1,7 +1,7 @@
 local _, RTC = ...
 
 function RTC.CreateWindow(name, caption, width, height)
-    local window = CreateFrame("Frame", name, UIParent)
+    local window = CreateFrame("Frame", name, UIParent, "DefaultPanelFlatTemplate")
     window:SetSize(width, height)
     window:SetPoint("CENTER")
     window:SetFrameStrata("DIALOG")
@@ -13,14 +13,8 @@ function RTC.CreateWindow(name, caption, width, height)
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
     table.insert(UISpecialFrames, name)
 
-    local background = window:CreateTexture(nil, "BACKGROUND")
-    background:SetAllPoints()
-    background:SetColorTexture(0.06, 0.06, 0.08, 0.96)
-    local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -14)
-    title:SetText(caption)
-    local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -2, -2)
+    window.TitleContainer.TitleText:SetText(caption)
+    local close = CreateFrame("Button", nil, window, "UIPanelCloseButtonDefaultAnchors")
     close:SetScript("OnClick", function() window:Hide() end)
 
     return window
