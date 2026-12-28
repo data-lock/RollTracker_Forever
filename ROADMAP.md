@@ -4,6 +4,8 @@ Help one raid leader distribute loot from a single window. Raiders should only n
 
 ## 0.2.0 · Stabilize Forever support
 
+- [x] Simulate party messages through roll selection, undo, winner announcement and loot CSV export.
+
 - [x] Import Classic 2.21 and isolate Forever settings and loot.
 - [x] Patch item classes, tabs, tooltip restrictions, XML anchors, scrolling and resizing through 0.1.6.
 - [ ] Run the [smoke test](README.md#smoke-test) on Forever. Check each tab, resize edge, scroll wheel, player tooltip and note editor. Record the client build and failures.
