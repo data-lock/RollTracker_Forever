@@ -4,7 +4,7 @@ local L = setmetatable({}, {__index = function (t, k)
 	return RTC.L[k]
 end})
 
-RollTrackerClassic_Addon=RTC
+RollTrackerForever_Addon=RTC
 
 --[[
 
@@ -104,8 +104,8 @@ Russian translation by tierggg and Hubbotu
 ]]--
 
 
-RTC.Version=GetAddOnMetadata(TOCNAME, "Version") 
-RTC.Title=GetAddOnMetadata(TOCNAME, "Title") 
+RTC.Version=C_AddOns.GetAddOnMetadata(TOCNAME, "Version") 
+RTC.Title=C_AddOns.GetAddOnMetadata(TOCNAME, "Title") 
 
 RTC.MAXRARITY=6
 RTC.IconDice= "Interface\\Buttons\\UI-GroupLoot-Dice-Up"
@@ -269,6 +269,7 @@ local function MyLootHistoryFrame_FullUpdate(self)
 end
 
 function RTC.LootHistoryClear()
+    if not (LootHistoryFrame and LootHistoryFrame.itemFrames and LootHistoryFrame_FullUpdate and C_LootHistory and C_LootHistory.GetNumItems) then return end
 	if RTC.LootHistroyFrameHooked==nil then
 		RTC.LootHistroyFrameHooked=true
 		hooksecurefunc("LootHistoryFrame_FullUpdate",MyLootHistoryFrame_FullUpdate)
@@ -286,6 +287,7 @@ function RTC.LootHistoryClear()
 end
 
 function RTC.LootHistoryShow(rollID)
+    if not (LootHistoryFrame and ToggleLootHistoryFrame and LootHistoryFrame_FullUpdate and LootHistoryFrame.expandedRolls) then return end
 	if not LootHistoryFrame:IsShown() or rollID==nil then
 		ToggleLootHistoryFrame()
 	end
@@ -298,22 +300,22 @@ end
 function RTC.LootHistoryHide()
 	RTC.LootHistoryCountHandle=0
 	wipe(RTC.LootHistoryHandle)
-	LootHistoryFrame_CollapseAll(LootHistoryFrame)
+	if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
 end
 
 -- GUI
 
 function RTC.ResetWindow()
-	RollTrackerClassicMainWindow:ClearAllPoints()
-	RollTrackerClassicMainWindow:SetPoint("Center", UIParent, "Center", 0, 0)
-	RollTrackerClassicMainWindow:SetWidth(200)
-	RollTrackerClassicMainWindow:SetHeight(200)
+	RollTrackerForeverMainWindow:ClearAllPoints()
+	RollTrackerForeverMainWindow:SetPoint("Center", UIParent, "Center", 0, 0)
+	RollTrackerForeverMainWindow:SetWidth(200)
+	RollTrackerForeverMainWindow:SetHeight(200)
 	RTC.SaveAnchors()
 	RTC.ShowWindow(1)
 end
 
 function RTC.ToggleWindow(id)
-	if RollTrackerClassicMainWindow:IsVisible() then
+	if RollTrackerForeverMainWindow:IsVisible() then
 		RTC.HideWindow()
 	else
 		RTC.ShowWindow(id)
@@ -343,25 +345,25 @@ function RTC.MenuToolTip(self)
 end	
 
 function RTC.ResizeButtons()
-	local w = RollTrackerClassicFrameHelperButton:GetWidth()
+	local w = RollTrackerForeverFrameHelperButton:GetWidth()
 	if RTC.DB.NeedAndGreed then
-		RollTrackerClassicFrameRollButton:SetWidth(w/3)
-		RollTrackerClassicFramePassButton:SetWidth(w/3)
-		RollTrackerClassicFrameGreedButton:Show()
+		RollTrackerForeverFrameRollButton:SetWidth(w/3)
+		RollTrackerForeverFramePassButton:SetWidth(w/3)
+		RollTrackerForeverFrameGreedButton:Show()
 	else
-		RollTrackerClassicFrameRollButton:SetWidth(w/2)
-		RollTrackerClassicFramePassButton:SetWidth(w/2)
-		RollTrackerClassicFrameGreedButton:Hide()
+		RollTrackerForeverFrameRollButton:SetWidth(w/2)
+		RollTrackerForeverFramePassButton:SetWidth(w/2)
+		RollTrackerForeverFrameGreedButton:Hide()
 	end
 	
 	if RTC.DB.ShowNotRolled then
-		RollTrackerClassicFrameAnnounceButton:SetWidth(w/3)
-		RollTrackerClassicFrameClearButton:SetWidth(w/3)
-		RollTrackerClassicFrameNotRolledButton:Show()
+		RollTrackerForeverFrameAnnounceButton:SetWidth(w/3)
+		RollTrackerForeverFrameClearButton:SetWidth(w/3)
+		RollTrackerForeverFrameNotRolledButton:Show()
 	else
-		RollTrackerClassicFrameAnnounceButton:SetWidth(w/2)
-		RollTrackerClassicFrameClearButton:SetWidth(w/2)
-		RollTrackerClassicFrameNotRolledButton:Hide()
+		RollTrackerForeverFrameAnnounceButton:SetWidth(w/2)
+		RollTrackerForeverFrameClearButton:SetWidth(w/2)
+		RollTrackerForeverFrameNotRolledButton:Hide()
 	end
 	
 end
@@ -417,7 +419,7 @@ function RTC.BtnNotRolled()
 end
 
 function RTC.BtnSettings()
-	if RTC.Tool.GetSelectedTab(RollTrackerClassicMainWindow)==1 then 
+	if RTC.Tool.GetSelectedTab(RollTrackerForeverMainWindow)==1 then 
 		RTC.Options.Open()
 	else
 		RTC.Options.Open(2)
@@ -425,7 +427,7 @@ function RTC.BtnSettings()
 end
 
 function RTC.BtnLootClear()
-	if #RollTrackerClassicLoot>0 then
+	if #RollTrackerForeverLoot>0 then
 		RTC.ClearLoot()
 	elseif #RTC.lootUndo>0 then
 		RTC.UndoLoot()
@@ -433,32 +435,32 @@ function RTC.BtnLootClear()
 end
 
 function RTC.SaveAnchors()
-	RTC.DB.X = RollTrackerClassicMainWindow:GetLeft()
-	RTC.DB.Y = RollTrackerClassicMainWindow:GetTop()
-	RTC.DB.Width = RollTrackerClassicMainWindow:GetWidth()
-	RTC.DB.Height = RollTrackerClassicMainWindow:GetHeight()
+	RTC.DB.X = RollTrackerForeverMainWindow:GetLeft()
+	RTC.DB.Y = RollTrackerForeverMainWindow:GetTop()
+	RTC.DB.Width = RollTrackerForeverMainWindow:GetWidth()
+	RTC.DB.Height = RollTrackerForeverMainWindow:GetHeight()
 end
 
 function RTC.ShowWindow(id)
 	-- workaround for a strange bug
-	if RollTrackerClassicMainWindow.Tabs then 
-		for i=1, RollTrackerClassicMainWindow.numTabs do
-			local child=RollTrackerClassicMainWindow.Tabs[i].content
-			child:SetParent(RollTrackerClassicMainWindow)
+	if RollTrackerForeverMainWindow.Tabs then 
+		for i=1, RollTrackerForeverMainWindow.numTabs do
+			local child=RollTrackerForeverMainWindow.Tabs[i].content
+			child:SetParent(RollTrackerForeverMainWindow)
 			child:ClearAllPoints()
 			child:SetPoint("TOPLEFT",8,-30)
 			child:SetPoint("BOTTOMRIGHT",-8,8)			
 		end
 	end
 
-	RollTrackerClassicMainWindow:Show()
+	RollTrackerForeverMainWindow:Show()
 	RTC.UpdateRollList()
 	RTC.UpdateLootList()
-	RTC.Tool.SelectTab(RollTrackerClassicMainWindow,id)
+	RTC.Tool.SelectTab(RollTrackerForeverMainWindow,id)
 end
 
 function RTC.HideWindow()
-	RollTrackerClassicMainWindow:Hide()
+	RollTrackerForeverMainWindow:Hide()
 end
 	
 -- Options Panel
@@ -477,10 +479,10 @@ function RTC.OptionsUpdate()
 	end
 	
 	if RTC.DB.LootTracker.Enable then
-		RTC.Tool.TabShow(RollTrackerClassicMainWindow)
+		RTC.Tool.TabShow(RollTrackerForeverMainWindow)
 	else
-		RTC.Tool.SelectTab(RollTrackerClassicMainWindow,1)
-		RTC.Tool.TabHide(RollTrackerClassicMainWindow)		
+		RTC.Tool.SelectTab(RollTrackerForeverMainWindow,1)
+		RTC.Tool.TabHide(RollTrackerForeverMainWindow)		
 	end
 	
 end
@@ -661,9 +663,9 @@ function RTC.OptionsInit()
 	end
 	RTC.Options.AddPanel(L["PanelAbout"])
 
-	RTC.Options.AddCategory("|cFFFF1C1C"..GetAddOnMetadata(TOCNAME, "Title") .." ".. GetAddOnMetadata(TOCNAME, "Version") .." by "..GetAddOnMetadata(TOCNAME, "Author"))
+	RTC.Options.AddCategory("|cFFFF1C1C"..C_AddOns.GetAddOnMetadata(TOCNAME, "Title") .." ".. C_AddOns.GetAddOnMetadata(TOCNAME, "Version") .." by "..C_AddOns.GetAddOnMetadata(TOCNAME, "Author"))
 	RTC.Options.Indent(10)
-	RTC.Options.AddText(GetAddOnMetadata(TOCNAME, "Notes"))		
+	RTC.Options.AddText(C_AddOns.GetAddOnMetadata(TOCNAME, "Notes"))		
 	RTC.Options.Indent(-10)
 	
 	RTC.Options.AddCategory(L["HeaderInfo"])
@@ -700,10 +702,10 @@ end
 
 local EditEntry
 function RTC.EditNote(entry)
-	StaticPopup_Hide("RollTrackerClassic_AddNote")	
+	StaticPopup_Hide("RollTrackerForever_AddNote")	
 	if entry then 
 		EditEntry=entry		
-		StaticPopup_Show("RollTrackerClassic_AddNote", entry)
+		StaticPopup_Show("RollTrackerForever_AddNote", entry)
 	end
 end
 
@@ -744,8 +746,8 @@ local function EnterHyperlink(self,link,text)
 			GameTooltip:AddLine(" ")
 			GameTooltip:AddLine(L.MsgPastLoots)
 			local count=0
-			for i=#RollTrackerClassicLoot,1,-1 do
-				local loot=RollTrackerClassicLoot[i]
+			for i=#RollTrackerForeverLoot,1,-1 do
+				local loot=RollTrackerForeverLoot[i]
 				if loot.name==part[2] then
 					RTC.LootList_AddItem (loot,GameTooltip)
 					count=count+1
@@ -782,10 +784,10 @@ local function initHyperlink(frame)
 	frame:SetScript("OnHyperlinkLeave",LeaveHyperlink)	
 	frame:SetScript("OnHyperlinkClick",ClickHyperlink)	
 	
-	if StaticPopupDialogs["RollTrackerClassic_AddNote"]==nil then
+	if StaticPopupDialogs["RollTrackerForever_AddNote"]==nil then
 		GameTooltip:HookScript("OnTooltipSetUnit", hooked_createTooltip)
 		
-		StaticPopupDialogs["RollTrackerClassic_AddNote"] = {
+		StaticPopupDialogs["RollTrackerForever_AddNote"] = {
 			text = L.MsgAddNote,
 			button1 = ACCEPT,
 			button2 = CANCEL,
@@ -846,11 +848,11 @@ function RTC.Init ()
 	RTC.PatternCreateOwn = RTC.Tool.CreatePattern(LOOT_ITEM_CREATED_SELF ,true)
 	
 	-- settings
-	if not RollTrackerClassicDB then RollTrackerClassicDB = {} end -- fresh DB	
-	RTC.DB=RollTrackerClassicDB
+	if not RollTrackerForeverDB then RollTrackerForeverDB = {} end -- fresh DB	
+	RTC.DB=RollTrackerForeverDB
 	if not RTC.DB.Minimap then RTC.DB.Minimap = {} end 
 	if not RTC.DB.CustomLocales then RTC.DB.CustomLocales = {} end 
-	if not RollTrackerClassicLoot then RollTrackerClassicLoot = {} end
+	if not RollTrackerForeverLoot then RollTrackerForeverLoot = {} end
 	if not RTC.DB.LootTracker then RTC.DB.LootTracker  = {} end
 	if not RTC.DB.LootTracker.Rarity then RTC.DB.LootTracker.Rarity  = {} end
 	if not RTC.DB.LootTracker.ItemType then RTC.DB.LootTracker.ItemType  = {} end
@@ -865,28 +867,28 @@ function RTC.Init ()
 	if not x or not y or not w or not h then
 		RTC.SaveAnchors()
 	else
-		RollTrackerClassicMainWindow:ClearAllPoints()
-		RollTrackerClassicMainWindow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
-		RollTrackerClassicMainWindow:SetWidth(w)
-		RollTrackerClassicMainWindow:SetHeight(h)
+		RollTrackerForeverMainWindow:ClearAllPoints()
+		RollTrackerForeverMainWindow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
+		RollTrackerForeverMainWindow:SetWidth(w)
+		RollTrackerForeverMainWindow:SetHeight(h)
 	end
 	
 	-- Language
-	RollTrackerClassicMainWindowTitle:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. RTC.Title)
+	RollTrackerForeverMainWindowTitle:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. RTC.Title)
 	
-	RollTrackerClassicFrameRollButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. L["BtnRoll"])
-	RollTrackerClassicFrameGreedButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconGreed)..L["BtnGreed"])
-	RollTrackerClassicFramePassButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconPass)..L["BtnPass"])
+	RollTrackerForeverFrameRollButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. L["BtnRoll"])
+	RollTrackerForeverFrameGreedButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconGreed)..L["BtnGreed"])
+	RollTrackerForeverFramePassButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconPass)..L["BtnPass"])
 	
-	--RollTrackerClassicFrameClearButton:SetText(L["BtnClear"])	
-	RollTrackerClassicFrameAnnounceButton:SetText(L["BtnAnnounce"])
-	RollTrackerClassicFrameNotRolledButton:SetText(L["BtnNotRolled"])
-	RollTrackerClassicFrameHelperButton:Hide()
+	--RollTrackerForeverFrameClearButton:SetText(L["BtnClear"])	
+	RollTrackerForeverFrameAnnounceButton:SetText(L["BtnAnnounce"])
+	RollTrackerForeverFrameNotRolledButton:SetText(L["BtnNotRolled"])
+	RollTrackerForeverFrameHelperButton:Hide()
 	RTC.ResizeButtons()
 	
-	RollTrackerClassicLootFrameClearButton:SetText(L["BtnClear"])	
+	RollTrackerForeverLootFrameClearButton:SetText(L["BtnClear"])	
 	
-	RollTrackerClassicCSVFrameExportButton:SetText(L["BtnCSVExport"])
+	RollTrackerForeverCSVFrameExportButton:SetText(L["BtnCSVExport"])
 	
 	
 	-- slash command
@@ -902,7 +904,7 @@ function RTC.Init ()
 		RTC.OptionsUpdate()
 	end
 	
-	RTC.Tool.SlashCommand({"/rtc","/rolltracker","/rolltrackerclassic"},{
+	RTC.Tool.SlashCommand({"/rtf","/rtc","/rolltracker","/rolltrackerclassic"},{
 		{"clear","",{
 				{"rolls",L["SlashClearRolls"],RTC.ClearRolls,true},
 				{"loot",L["SlashClearLoot"],RTC.ClearLoot,true},
@@ -957,33 +959,33 @@ function RTC.Init ()
 	--gui
 	RTC.MinimapButton.Init(RTC.DB.Minimap,RTC.IconDice,RTC.MenuButtonClick,RTC.Title.."\n"..L["MsgTooltip"])	
 	
-	RTC.Tool.EnableSize(RollTrackerClassicMainWindow,8,nil,RTC.SaveAnchors)
-	RTC.Tool.EnableMoving(RollTrackerClassicMainWindow,RTC.SaveAnchors)
+	RTC.Tool.EnableSize(RollTrackerForeverMainWindow,8,nil,RTC.SaveAnchors)
+	RTC.Tool.EnableMoving(RollTrackerForeverMainWindow,RTC.SaveAnchors)
 	
-	RTC.Tool.AddTab(RollTrackerClassicMainWindow,L["TabRoll"],RollTrackerClassicFrame)
-	RTC.Tool.AddTab(RollTrackerClassicMainWindow,L["TabLoot"],RollTrackerClassicLootFrame)
-	RTC.Tool.AddTab(RollTrackerClassicMainWindow,L["TabCSV"],RollTrackerClassicCSVFrame)
+	RTC.Tool.AddTab(RollTrackerForeverMainWindow,L["TabRoll"],RollTrackerForeverFrame)
+	RTC.Tool.AddTab(RollTrackerForeverMainWindow,L["TabLoot"],RollTrackerForeverLootFrame)
+	RTC.Tool.AddTab(RollTrackerForeverMainWindow,L["TabCSV"],RollTrackerForeverCSVFrame)
 	
 	RTC.PopupDynamic=RTC.Tool.CreatePopup(RTC.OptionsUpdate)
 		
 	RTC.Tool.OnUpdate(RTC.Timers)
 	
-	hooksecurefunc(LootHistoryFrame, "Hide", RTC.LootHistoryHide)
+	if LootHistoryFrame then hooksecurefunc(LootHistoryFrame, "Hide", RTC.LootHistoryHide) end
 	
 	
 	initHyperlink(RollTrackerRollText)
-	initHyperlink(RollTrackerClassicLootFrame_MessageFrame)
+	initHyperlink(RollTrackerForeverLootFrame_MessageFrame)
 	RTC.OptionsUpdate()
 	
-	print("|cFFFF1C1C Loaded: "..GetAddOnMetadata(TOCNAME, "Title") .." ".. GetAddOnMetadata(TOCNAME, "Version") .." by "..GetAddOnMetadata(TOCNAME, "Author"))
+	print("|cFFFF1C1C Loaded: "..C_AddOns.GetAddOnMetadata(TOCNAME, "Title") .." ".. C_AddOns.GetAddOnMetadata(TOCNAME, "Version") .." by "..C_AddOns.GetAddOnMetadata(TOCNAME, "Author"))
 end
 
 local lastCountDown
 function RTC.Timers()
 	if RTC.LootHistoryCloseTimer>0 and RTC.LootHistoryCloseTimer<time() and RTC.LootHistoryCountHandle<=0 then
 		if RTC.DB.AutoCloseLootRolls then
-			LootHistoryFrame_CollapseAll(LootHistoryFrame)
-			LootHistoryFrame:Hide()
+			if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
+			if LootHistoryFrame then LootHistoryFrame:Hide() end
 		end
 		RTC.LootHistoryCloseTimer=0
 		RTC.LootHistoryCountHandle=0
@@ -1039,6 +1041,7 @@ local function Event_START_LOOT_ROLL(arg1,arg2,arg3)
 	if RTC.DB.AutoLootRolls then
 		RTC.LootHistoryShow(arg1)
 	end
+	if not arg3 then return end
 	RTC.LootHistoryHandle[arg3]=true
 	RTC.LootHistoryCountHandle=RTC.LootHistoryCountHandle+1
 	RTC.LootHistoryCloseTimer=0	
@@ -1087,7 +1090,7 @@ local function Event_Generic_CHAT_MSG(msg,name)
 	local dopass=false
 	if RTC.PassTags[msg] then
 		dopass=true		
-	elseif RollTrackerClassicMainWindow:IsVisible() and RTC.Tool.GetSelectedTab(RollTrackerClassicMainWindow)==1 then
+	elseif RollTrackerForeverMainWindow:IsVisible() and RTC.Tool.GetSelectedTab(RollTrackerForeverMainWindow)==1 then
 		local parts=RTC.Tool.Split( string.gsub(string.lower(msg), "[%p%s%c]", "+") , "+")
 		for i,txt in ipairs(parts) do
 			if RTC.PassTags[txt] then
@@ -1113,7 +1116,13 @@ end
 
 function RTC.OnLoad()
     --print("rtc-onload")
-	RollTrackerClassicMainWindow:SetMinResize(194,170)
+	RollTrackerForeverMainWindow:SetBackdrop({
+        bgFile = "Interface/TutorialFrame/TutorialFrameBackground",
+        edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
+        tile = true, tileSize = 64, edgeSize = 16,
+        insets = { left=5, right=5, top=5, bottom=5 },
+    })
+    RollTrackerForeverMainWindow:SetResizeBounds(194,170)
 	
 	RTC.Tool.RegisterEvent("ADDON_LOADED",Event_ADDON_LOADED)
 	RTC.Tool.RegisterEvent("START_LOOT_ROLL",Event_START_LOOT_ROLL)
@@ -1307,12 +1316,12 @@ function RTC.UpdateRollList ()
 	--end
 	
 	RollTrackerRollText:SetText(rollText)
-	RollTrackerClassicFrameStatusText:SetText(string.format(L["MsgNbRolls"], table.getn(RTC.rollArray)))
+	RollTrackerForeverFrameStatusText:SetText(string.format(L["MsgNbRolls"], table.getn(RTC.rollArray)))
 
 	if #RTC.rollArray==0 and #RTC.rollUndoArray>0 then
-		RollTrackerClassicFrameClearButton:SetText(L["BtnUndo"])
+		RollTrackerForeverFrameClearButton:SetText(L["BtnUndo"])
 	else
-		RollTrackerClassicFrameClearButton:SetText(L["BtnClear"])	
+		RollTrackerForeverFrameClearButton:SetText(L["BtnClear"])	
 	end
 	
 end
@@ -1513,7 +1522,7 @@ function RTC.AddLoot (name,lootitem)
 	--RTC.DB.DEBUGHELP_ITEM=lootitem
 	
 	loot.itemName, loot.itemLink, loot.itemRarity, loot.itemLevel, _, _,
-		_, _, _, loot.itemIcon, loot.itemSellPrice,loot.itemType =GetItemInfo(string.match(lootitem,"|H(.+)%["))
+		_, _, _, loot.itemIcon, loot.itemSellPrice,loot.itemType =C_Item.GetItemInfo(string.match(lootitem,"|H(.+)%["))
 	
 	loot.ItemCount=tonumber(string.match(lootitem,"|rx(%d+)") or 1)
 
@@ -1522,11 +1531,11 @@ function RTC.AddLoot (name,lootitem)
 			RTC.DB.LootTracker.ItemType[loot.itemType] or
 				RTC.whitelist[string.match(loot.itemLink,"item:(.-):") or 0] then
 		
-		while #RollTrackerClassicLoot>=RTC.DB.LootTracker.NbLoots do
-			tremove(RollTrackerClassicLoot,1)
+		while #RollTrackerForeverLoot>=RTC.DB.LootTracker.NbLoots do
+			tremove(RollTrackerForeverLoot,1)
 		end
 		
-		tinsert(RollTrackerClassicLoot,loot)	
+		tinsert(RollTrackerForeverLoot,loot)	
 		RTC.CSVList_AddItem(loot)
 		RTC.LootList_AddItem(loot)
 		RTC.UpdateLootList()		
@@ -1538,12 +1547,12 @@ function RTC.AddLoot (name,lootitem)
 end
 
 function RTC.ClearLoot(doMsg)
-	if #RollTrackerClassicLoot>0 then
+	if #RollTrackerForeverLoot>0 then
 		if doMsg then
 			DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgLootCleared"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
-		RTC.lootUndo = RollTrackerClassicLoot
-		RollTrackerClassicLoot={}
+		RTC.lootUndo = RollTrackerForeverLoot
+		RollTrackerForeverLoot={}
 		RTC.OptionsUpdate()
 	end
 end
@@ -1553,7 +1562,7 @@ function RTC.UndoLoot (doMsg)
 		if doMsg then
 			DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgUndoLoot"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
-		RollTrackerClassicLoot = RTC.lootUndo
+		RollTrackerForeverLoot = RTC.lootUndo
 		RTC.lootUndo = {}	
 		RTC.OptionsUpdate()
 	end
@@ -1597,7 +1606,7 @@ function RTC.LootList_AddItem (loot,frame)
 						icon..loot.itemLink..stack
 						)
 		end	
-		RollTrackerClassicLootFrame_MessageFrame:AddMessage( Text,RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
+		RollTrackerForeverLootFrame_MessageFrame:AddMessage( Text,RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
 	else
 		Text=date("%y-%m-%d %H:%M",loot.timestamp).." "..icon..loot.itemLink..stack
 		frame:AddLine(Text,RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b)
@@ -1606,24 +1615,24 @@ end
 
 function RTC.LootListInit()
 
-	RollTrackerClassicLootFrame_MessageFrame:SetFading(false);
+	RollTrackerForeverLootFrame_MessageFrame:SetFading(false);
 	if RTC.DB.LootTracker.SmallFont then
-		RollTrackerClassicLootFrame_MessageFrame:SetFontObject(GameFontNormalSmall);
+		RollTrackerForeverLootFrame_MessageFrame:SetFontObject(GameFontNormalSmall);
 	else
-		RollTrackerClassicLootFrame_MessageFrame:SetFontObject(GameFontNormal);
+		RollTrackerForeverLootFrame_MessageFrame:SetFontObject(GameFontNormal);
 	end
-	RollTrackerClassicLootFrame_MessageFrame:SetJustifyH("LEFT");
-	RollTrackerClassicLootFrame_MessageFrame:SetHyperlinksEnabled(true);
-	RollTrackerClassicLootFrame_MessageFrame:SetTextCopyable(true);
-	RollTrackerClassicLootFrame_MessageFrame:Clear()
-	RollTrackerClassicLootFrame_MessageFrame:SetMaxLines(RTC.DB.LootTracker.NbLoots)
+	RollTrackerForeverLootFrame_MessageFrame:SetJustifyH("LEFT");
+	RollTrackerForeverLootFrame_MessageFrame:SetHyperlinksEnabled(true);
+	RollTrackerForeverLootFrame_MessageFrame:SetTextCopyable(true);
+	RollTrackerForeverLootFrame_MessageFrame:Clear()
+	RollTrackerForeverLootFrame_MessageFrame:SetMaxLines(RTC.DB.LootTracker.NbLoots)
 
 	if RTC.DB.LootTracker.Enable then 
-		for i,loot in ipairs(RollTrackerClassicLoot) do
+		for i,loot in ipairs(RollTrackerForeverLoot) do
 			RTC.LootList_AddItem(loot)
 		end
 	else
-		RollTrackerClassicLootFrame_MessageFrame:AddMessage( L["MsgLTnotenabled"],RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
+		RollTrackerForeverLootFrame_MessageFrame:AddMessage( L["MsgLTnotenabled"],RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
 	end
 
 end
@@ -1631,15 +1640,15 @@ end
 function RTC.UpdateLootList()
 
 	if RTC.DB.LootTracker.Enable then 
-		RollTrackerClassicLootFrameStatusText:SetText(string.format(L["MsgNbLoots"],#RollTrackerClassicLoot))
+		RollTrackerForeverLootFrameStatusText:SetText(string.format(L["MsgNbLoots"],#RollTrackerForeverLoot))
 	else
-		RollTrackerClassicLootFrameStatusText:SetText("")
+		RollTrackerForeverLootFrameStatusText:SetText("")
 	end
 	
-	if #RollTrackerClassicLoot==0 and #RTC.lootUndo>0 then
-		RollTrackerClassicLootFrameClearButton:SetText(L["BtnUndo"])
+	if #RollTrackerForeverLoot==0 and #RTC.lootUndo>0 then
+		RollTrackerForeverLootFrameClearButton:SetText(L["BtnUndo"])
 	else
-		RollTrackerClassicLootFrameClearButton:SetText(L["BtnClear"])	
+		RollTrackerForeverLootFrameClearButton:SetText(L["BtnClear"])	
 	end	
 end
 	
@@ -1680,21 +1689,21 @@ function RTC.CSVList_AddItem (loot,hide)
 	if hide then
 		return text
 	else
-		RollTrackerClassicCSVFrame_MessageFrame:AddMessage( text,RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
+		RollTrackerForeverCSVFrame_MessageFrame:AddMessage( text,RTC.DB.ColorScroll.r,RTC.DB.ColorScroll.g,RTC.DB.ColorScroll.b,RTC.DB.ColorScroll.a)
 	end
 end
 
 function RTC.CSVListInit()
 
-	RollTrackerClassicCSVFrame_MessageFrame:SetFading(false);
-	RollTrackerClassicCSVFrame_MessageFrame:SetFontObject(GameFontNormalSmall);
-	RollTrackerClassicCSVFrame_MessageFrame:SetJustifyH("LEFT");
-	RollTrackerClassicCSVFrame_MessageFrame:SetHyperlinksEnabled(true);
-	RollTrackerClassicCSVFrame_MessageFrame:SetTextCopyable(true);
-	RollTrackerClassicCSVFrame_MessageFrame:Clear()
-	RollTrackerClassicCSVFrame_MessageFrame:SetMaxLines(RTC.DB.LootTracker.NbLoots)
+	RollTrackerForeverCSVFrame_MessageFrame:SetFading(false);
+	RollTrackerForeverCSVFrame_MessageFrame:SetFontObject(GameFontNormalSmall);
+	RollTrackerForeverCSVFrame_MessageFrame:SetJustifyH("LEFT");
+	RollTrackerForeverCSVFrame_MessageFrame:SetHyperlinksEnabled(true);
+	RollTrackerForeverCSVFrame_MessageFrame:SetTextCopyable(true);
+	RollTrackerForeverCSVFrame_MessageFrame:Clear()
+	RollTrackerForeverCSVFrame_MessageFrame:SetMaxLines(RTC.DB.LootTracker.NbLoots)
 	
-	for i,loot in ipairs(RollTrackerClassicLoot) do
+	for i,loot in ipairs(RollTrackerForeverLoot) do
 		RTC.CSVList_AddItem(loot)
 	end
 
@@ -1702,7 +1711,7 @@ end
 
 function RTC.BtnExport()
 	local Text=""
-	for i,loot in ipairs(RollTrackerClassicLoot) do
+	for i,loot in ipairs(RollTrackerForeverLoot) do
 		Text=Text..RTC.CSVList_AddItem(loot,true).."\n"
 	end
 	RTC.Tool.CopyPast(Text)

@@ -54,17 +54,17 @@ for eng,name in pairs(LOCALIZED_CLASS_NAMES_FEMALE) do
 end
 
 local _tableAccents = {
-    ["À"] = "A", ["Á"] = "A", ["Â"] = "A", ["Ã"] = "A", ["Ä"] = "Ae", ["Å"] = "A",
-	["Æ"] = "AE", ["Ç"] = "C", ["È"] = "E", ["É"] = "E", ["Ê"] = "E", ["Ë"] = "E", 
-	["Ì"] = "I", ["Í"] = "I", ["Î"] = "I", ["Ï"] = "I", ["Ð"] = "D", ["Ñ"] = "N", 
-	["Ò"] = "O", ["Ó"] = "O", ["Ô"] = "O", ["Õ"] = "O", ["Ö"] = "Oe", ["Ø"] = "O", 
-	["Ù"] = "U", ["Ú"] = "U", ["Û"] = "U", ["Ü"] = "Ue", ["Ý"] = "Y", ["Þ"] = "P", 
-	["ß"] = "s", ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "ae", 
-	["å"] = "a", ["æ"] = "ae", ["ç"] = "c", ["è"] = "e", ["é"] = "e", ["ê"] = "e", 
-	["ë"] = "e", ["ì"] = "i", ["í"] = "i", ["î"] = "i", ["ï"] = "i", ["ð"] = "eth", 
-	["ñ"] = "n", ["ò"] = "o", ["ó"] = "o", ["ô"] = "o", ["õ"] = "o", ["ö"] = "oe", 
-	["ø"] = "o", ["ù"] = "u", ["ú"] = "u", ["û"] = "u", ["ü"] = "ue", ["ý"] = "y", 
-	["þ"] = "p", ["ÿ"] = "y", ["ß"] = "ss",
+    ["ï¿½"] = "A", ["ï¿½"] = "A", ["ï¿½"] = "A", ["ï¿½"] = "A", ["ï¿½"] = "Ae", ["ï¿½"] = "A",
+	["ï¿½"] = "AE", ["ï¿½"] = "C", ["ï¿½"] = "E", ["ï¿½"] = "E", ["ï¿½"] = "E", ["ï¿½"] = "E", 
+	["ï¿½"] = "I", ["ï¿½"] = "I", ["ï¿½"] = "I", ["ï¿½"] = "I", ["ï¿½"] = "D", ["ï¿½"] = "N", 
+	["ï¿½"] = "O", ["ï¿½"] = "O", ["ï¿½"] = "O", ["ï¿½"] = "O", ["ï¿½"] = "Oe", ["ï¿½"] = "O", 
+	["ï¿½"] = "U", ["ï¿½"] = "U", ["ï¿½"] = "U", ["ï¿½"] = "Ue", ["ï¿½"] = "Y", ["ï¿½"] = "P", 
+	["ï¿½"] = "s", ["ï¿½"] = "a", ["ï¿½"] = "a", ["ï¿½"] = "a", ["ï¿½"] = "a", ["ï¿½"] = "ae", 
+	["ï¿½"] = "a", ["ï¿½"] = "ae", ["ï¿½"] = "c", ["ï¿½"] = "e", ["ï¿½"] = "e", ["ï¿½"] = "e", 
+	["ï¿½"] = "e", ["ï¿½"] = "i", ["ï¿½"] = "i", ["ï¿½"] = "i", ["ï¿½"] = "i", ["ï¿½"] = "eth", 
+	["ï¿½"] = "n", ["ï¿½"] = "o", ["ï¿½"] = "o", ["ï¿½"] = "o", ["ï¿½"] = "o", ["ï¿½"] = "oe", 
+	["ï¿½"] = "o", ["ï¿½"] = "u", ["ï¿½"] = "u", ["ï¿½"] = "u", ["ï¿½"] = "ue", ["ï¿½"] = "y", 
+	["ï¿½"] = "p", ["ï¿½"] = "y", ["ï¿½"] = "ss",
 	}
 
 -- Hyperlink
@@ -631,7 +631,7 @@ function Tool.AddDataBrocker(icon,onClick,onTooltipShow,text)
 				OnClick = onClick,
 				OnTooltipShow = onTooltipShow,
 				tocname = TOCNAME,
-				label = text or GetAddOnMetadata(TOCNAME, "Title"),
+				label = text or C_AddOns.GetAddOnMetadata(TOCNAME, "Title"),
 			})
 		end
 	end	
@@ -695,8 +695,8 @@ end
 local function mySlashs(msg)
 	if msg=="help" then
 		local colCmd="|cFFFF9C00"
-		print("|cFFFF1C1C"..GetAddOnMetadata(TOCNAME, "Title") .." ".. GetAddOnMetadata(TOCNAME, "Version") .." by "..GetAddOnMetadata(TOCNAME, "Author"))
-		print(GetAddOnMetadata(TOCNAME, "Notes"))		
+		print("|cFFFF1C1C"..C_AddOns.GetAddOnMetadata(TOCNAME, "Title") .." ".. C_AddOns.GetAddOnMetadata(TOCNAME, "Version") .." by "..C_AddOns.GetAddOnMetadata(TOCNAME, "Author"))
+		print(C_AddOns.GetAddOnMetadata(TOCNAME, "Notes"))		
 		if type(slashCmd)=="table" then
 			print("SlashCommand:",colCmd,slashUnpack(slashCmd,"|r, "..colCmd),"|r")
 		end
@@ -729,7 +729,7 @@ local CopyPastFrame
 local CopyPastSavedText
 local CopyPastText
 local function CreateCopyPast()
-	local frame = CreateFrame("Frame", nil, UIParent)
+	local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     frame:SetFrameStrata("DIALOG")
 	frame:SetBackdrop({
         bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
@@ -749,7 +749,7 @@ local function CreateCopyPast()
     frame:EnableKeyboard(true)
 	frame:SetMovable(true)
 	frame:SetResizable(true)
-	frame:SetMinResize(200,200)
+	frame:SetResizeBounds(200,200)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetScript("OnDragStart",function()
 			CopyPastFrame:StartMoving()

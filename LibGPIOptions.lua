@@ -135,7 +135,16 @@ function Options.AddPanel(Title,noheader,scrollable)
 		Options.Panel[c].parent = Options.Panel[1].name
 	end
 	
-	InterfaceOptions_AddCategory(Options.Panel[c])
+	local panel = Options.Panel[c]
+    panel.OnCommit = Options._DoOk
+    panel.OnRefresh = Options._DoCancel
+    panel.OnDefault = Options._DoDefault
+    if c == 1 then
+        panel.category = Settings.RegisterCanvasLayoutCategory(panel, Title)
+        Settings.RegisterAddOnCategory(panel.category)
+    else
+        panel.category = Settings.RegisterCanvasLayoutSubcategory(Options.Panel[1].category, panel, Title)
+    end
 	Options.CurrentPanel=Options.Panel[c]		
 	
 	if scrollable then
@@ -602,8 +611,6 @@ end
 
 function Options.Open(panel)
 	if panel==nil or panel > #Options.Panel then panel = 1 end
-	InterfaceOptionsFrame_OpenToCategory(Options.Panel[#Options.Panel])
-	InterfaceOptionsFrame_OpenToCategory(Options.Panel[#Options.Panel])
-	InterfaceOptionsFrame_OpenToCategory(Options.Panel[panel])
+	Settings.OpenToCategory(Options.Panel[panel].category:GetID())
 end
 

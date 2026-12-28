@@ -1,10 +1,10 @@
-## Interface: 11304
-## Title: RollTracker Classic
-## Notes: Keeps tracks of /rolls, loot and more
-## Version: 2.21
+## Interface: 16001
+## Title: RollTracker Forever
+## Notes: Keeps track of /rolls, loot and more
+## Version: 0.1.0
 ## Author: GPI / Erytheia-Razorfen
 ## DefaultState: enabled
-## SavedVariables: RollTrackerClassicDB,RollTrackerClassicLoot
+## SavedVariables: RollTrackerForeverDB,RollTrackerForeverLoot
 
 LibGPIOptions.lua
 LibGPIMinimapButton.lua

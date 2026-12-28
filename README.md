@@ -1,0 +1,21 @@
+# RollTracker Forever
+
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.1.0 is a development build awaiting in-game testing.
+
+Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
+
+## Smoke test
+
+1. Enable the addon and check for the loaded message.
+2. Open /rtf (also /rtc), run /roll and compare the displayed player and result with chat.
+3. Run /rtf clear rolls and confirm the list clears.
+4. Open /rtf config, change a setting, close Settings and /reload to check persistence.
+5. Test group rolls, loot tracking and CSV export in a party. Legacy Blizzard loot history controls require the corresponding client UI.
+
+Settings and loot use RollTrackerForeverDB and RollTrackerForeverLoot. Classic data is left untouched. The original readme files describe the upstream release.
+
+## Source and notices
+
+The upstream-2.21 tag preserves the [original archive](https://www.curseforge.com/wow/addons/rolltracker-classic/files/2901638) by GPI / Erytheia-Razorfen, based on RollTracker Lite by Jerry Chong. Compare with git diff upstream-2.21 HEAD.
+
+[CurseForge lists MIT](https://www.curseforge.com/wow/addons/rolltracker-classic/license) with placeholder copyright fields. The archive includes Jerry Chong's BSD-style LICENSE.txt. Both notices are retained. The listing does not identify which files each covers.
