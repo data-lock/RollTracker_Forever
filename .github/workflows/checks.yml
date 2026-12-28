@@ -11,25 +11,9 @@ jobs:
     name: Addon checks
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: Install Lua compiler
-        run: sudo apt-get update -qq && sudo apt-get install -y lua5.1
-      - name: Check Lua, XML and manifest
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import subprocess
-          import xml.etree.ElementTree as ET
-
-          toc = Path("RollTracker_Forever.toc")
-          for line in toc.read_text(encoding="utf-8-sig").splitlines():
-              entry = line.strip().replace(chr(92), "/")
-              if entry and not entry.startswith("#") and not Path(entry).is_file():
-                  raise SystemExit(f"Missing manifest entry {entry}")
-          for path in Path(".").rglob("*.lua"):
-              subprocess.run(["luac5.1", "-p", str(path)], check=True)
-          for path in Path(".").rglob("*.xml"):
-              root = ET.parse(path)
-              if root.findall(".//{*}Anchors/{*}Offset"):
-                  raise SystemExit(f"{path} has an Offset outside an Anchor")
-          PY
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - name: Compile addon and run Lua 5.1 smoke tests
+        run: uv run --with lupa python tests/compile_lua.py
+      - name: Validate installable ZIP and XML
+        run: uv run python tests/package_smoke.py
