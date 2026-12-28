@@ -51,6 +51,13 @@ end
 RTC.rollArray = {roll("Ada",20),roll("Bob",70),roll("Ada",99,100,2),roll("Cal",0)}
 RTC.InitRollView(function() end, function() end)
 RTC.RollViewReady = true
+local settings, loot = false, false
+RTC.BtnSettings = function() settings = true end
+RTC.LootHistoryShow = function() loot = true end
+assert(buttons[2].text == "Loot Rolls" and buttons[3].text == "Settings")
+buttons[2]:OnClick()
+buttons[3]:OnClick()
+assert(settings and loot)
 RTC.UpdateRollList()
 local summary = RollTrackerForeverFrameStatusText.text
 local plain = summary:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -103,3 +110,34 @@ RTC.UpdateRollList()
 assert(rows[1].playerName == "Bob" and rows[2].state.text:find("Invalid range"))
 RTC.RollAnnounce()
 assert(message == "RTC: Bob 4")
+
+-- Upgrade the old defaults once. Clear, Undo and Announce must keep the frame open.
+local migrate = upvalue(RTC.Init, "migrateActionSettings")
+RTC.DB.CloseOnClear, RTC.DB.ClearOnAnnounce, RTC.DB.CloseOnAnnounce = true, true, true
+migrate(RTC.DB)
+local hidden = 0
+RTC.HideWindow = function() hidden = hidden + 1 end
+RTC.BtnAnnounce()
+assert(hidden == 0 and #RTC.rollArray == 2 and message == "RTC: Bob 4")
+RTC.StartCountdown(1)
+now = now + 2
+RTC.Timers()
+assert(hidden == 0 and #RTC.rollArray == 2 and not RTC.Countdown)
+for i = 1, 2 do
+    RTC.BtnClearRolls()
+    assert(#RTC.rollArray == 0 and RollTrackerForeverFrameClearButton.text == "Undo")
+    RTC.BtnClearRolls()
+    assert(#RTC.rollArray == 2 and RollTrackerForeverFrameClearButton.text == "Clear")
+end
+assert(hidden == 0)
+RTC.ClearRolls()
+RTC.CurrentItem = "Boots"
+RTC.StartCountdown(5)
+RTC.BtnClearRolls()
+assert(not RTC.CurrentItem and not RTC.Countdown and hidden == 0)
+RTC.BtnClearRolls()
+assert(RTC.CurrentItem == "Boots")
+RTC.DB.CloseOnClear = true
+migrate(RTC.DB)
+RTC.BtnClearRolls()
+assert(hidden == 1)

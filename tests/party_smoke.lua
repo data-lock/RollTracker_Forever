@@ -60,3 +60,10 @@ events.CHAT_MSG_LOOT("Bob receives loot: |cff0070dd|Hitem:123:0|h[Boots]|h|rx2."
 RTC.BtnExport()
 assert(preview == "Bob;MAGE;123;2;Armor", tostring(preview))
 assert(exported == preview .. "\n" and #messages == 1)
+
+RTC.L.MsgNotRolled, RTC.L.pass = "Roll or say %s", "pass"
+RTC.NotRolled()
+assert(#messages == 1)
+RTC.rollNames.Cal = nil
+RTC.NotRolled()
+assert(#messages == 3 and messages[3] == "Cal")

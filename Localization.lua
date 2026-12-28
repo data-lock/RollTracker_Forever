@@ -39,7 +39,7 @@ function RTC.GetLocale()
 			
 			["BtnClear"]="Clear",
 			["BtnUndo"]="Undo",
-			["BtnNotRolled"]="Not rolled",
+			["BtnNotRolled"]="Remind",
 			["BtnRoll"]="Roll",
 			["BtnAnnounce"]="Announce",
 			["BtnGreed"]="Greed",
@@ -99,7 +99,7 @@ function RTC.GetLocale()
 			["CboxAnnounceIgnoreDouble"]="Only with [Announce]: Ignore double rolls",
 			["CboxAnnounceRejectOutBounds"]="Only with [Announce]: Reject rolls with bounds other than (1-100)",
 			["CboxNeedAndGreed"]="Use Need '/rnd' and Greed '/rnd 1-50' system, ignores out of bounce",
-			["CboxShowNotRolled"]="Show [Not rolled] button",
+			["CboxShowNotRolled"]="Show [Remind] button in groups",
 			["CboxAutoLootRolls"]="Open 'Loot Rolls' automatically",
 			["CboxAutoCloseLootRolls"]="Automatic close 'Loot Rolls' when everyone has rolled",
 			["CboxClearOnStart"]="Clear when somebody starts a new roll",
