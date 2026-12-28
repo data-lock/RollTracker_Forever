@@ -8,7 +8,8 @@ Help one raid leader distribute loot from a single window. Raiders should only n
 - [x] Patch item classes, tabs, tooltip restrictions, XML anchors, scrolling and resizing through 0.1.6.
 - [ ] Run the [smoke test](README.md#smoke-test) on Forever. Check each tab, resize edge, scroll wheel, player tooltip and note editor. Record the client build and failures.
 - [ ] Verify rolls, passes, duplicate handling, undo, winner announcements and CSV in a group with only the leader running the addon.
-- [ ] Add version and diagnostic commands, remove obsolete API calls and keep regression tests for reproduced bugs.
+- [x] Add version and diagnostic commands, guard restricted chat and test all-pass rounds in both roll modes.
+- [ ] Check remaining legacy calls in the note editor, group loot controls and chat helpers on the live client.
 
 ## 0.3.0 · One-window interface
 

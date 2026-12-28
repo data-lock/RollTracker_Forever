@@ -1,10 +1,15 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.1.6 is a development build awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.1 is awaiting in-game testing.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
 Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
+
+## Diagnostics
+
+- `/rtf version` prints the addon version, client build, interface and locale.
+- `/rtf diag` or `/rtf diagnostics` also prints roll and loot counts, active settings and how many restricted chat events the addon skipped since reload. The count includes non-roll messages. Output stays local and omits player names and chat contents.
 
 ## Smoke test
 
@@ -13,6 +18,7 @@ Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable
 3. Run /rtf clear rolls and confirm the list clears.
 4. Open /rtf config, change a setting, close Settings and /reload to check persistence.
 5. Test group rolls, loot tracking and CSV export in a party. Legacy Blizzard loot history controls require the corresponding client UI.
+6. With a party member, clear the list and have everyone type pass. Announce in both normal and Need/Greed modes. Expect “No rolls” in each round. Repeat with one real roll and confirm that player wins.
 
 Settings and loot use RollTrackerForeverDB and RollTrackerForeverLoot. Classic data is left untouched. The original readme files describe the upstream release.
 
