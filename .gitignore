@@ -1,0 +1,6 @@
+*.zip
+*.bak
+*.swp
+Thumbs.db
+.DS_Store
+.idea/
