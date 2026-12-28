@@ -494,6 +494,26 @@ local function RTCO_CheckBoxLT(Var,Init)
 	RTC.Options.AddCheckBox(RTC.DB.LootTracker,Var,Init,L["CboxLT"..Var])
 end
 
+local getItemClassName = C_Item.GetItemClassInfo or GetItemClassInfo
+
+local function addItemClassOptions()
+    -- Item class IDs can have gaps. Keep the actual IDs as saved filter keys.
+    local ids, seen = {}, {}
+    for _, id in pairs(Enum.ItemClass) do
+        if type(id) == "number" and not seen[id] then
+            seen[id] = true
+            table.insert(ids, id)
+        end
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local name = getItemClassName(id)
+        if name and name ~= "" and not name:find("OBSOLETE") then
+            RTC.Options.AddCheckBox(RTC.DB.LootTracker.ItemType, id, false, name)
+        end
+    end
+end
+
 function RTC.OptionsInit()
 	RTC.Options.Init(
 		function()-- doOk
@@ -613,12 +633,7 @@ function RTC.OptionsInit()
 	RTC.Options.AddCategory(L["HeaderItemType"])
 	RTC.Options.Indent()
 	RTC.Options.AddText(L["TxtItemType"])
-	for i = 0, NUM_LE_ITEM_CLASSS-1 do
-		local txt=GetItemClassInfo(i)
-		if txt~=nil and string.find(txt,"OBSOLETE")==nil then
-			RTC.Options.AddCheckBox(RTC.DB.LootTracker.ItemType,i,false,txt)
-		end
-	end
+	addItemClassOptions()
 	RTC.Options.Indent(-10)
 	
 	RTC.Options.AddCategory(L["HeaderCSV"])
@@ -1681,7 +1696,7 @@ function RTC.CSVList_AddItem (loot,hide)
 	RTC.CSV_Transfer_Table["%iprice%"]=loot.itemSellPrice
 	RTC.CSV_Transfer_Table["%icount%"]=loot.ItemCount or 1
 	RTC.CSV_Transfer_Table["%itype%"]=loot.itemType or 99
-	RTC.CSV_Transfer_Table["%itypetxt%"]=GetItemClassInfo(loot.itemType or 99) or ""
+	RTC.CSV_Transfer_Table["%itypetxt%"]=loot.itemType and getItemClassName(loot.itemType) or ""
 		
 	
 	local text= string.gsub(RTC.DB.LootTracker.CSVexport,"%%%w-%%",RTC.CSV_Transfer_Table)	
