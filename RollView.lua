@@ -21,12 +21,9 @@ function RTC.InitRollView(enter, leave)
     local child = scroll:GetScrollChild()
     view = {scroll=scroll, child=child, enter=enter, leave=leave}
     main:SetClampedToScreen(true)
-    main:SetBackdrop({bgFile="Interface/Buttons/WHITE8X8", edgeFile="Interface/Buttons/WHITE8X8", edgeSize=1})
-    main:SetBackdropColor(0.055, 0.06, 0.08, 0.96)
-    main:SetBackdropBorderColor(0.32, 0.31, 0.28, 1)
     local compact = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
     compact:SetSize(72, 20)
-    compact:SetPoint("RIGHT", RollTrackerForeverMainWindowLootTable, "LEFT", -5, 0)
+    compact:SetPoint("TOPLEFT", main, "TOPLEFT", 7, -4)
     view.compact = compact
     local summary = CreateFrame("Frame", nil, panel)
     summary:SetAllPoints(RollTrackerForeverFrameStatusText)
@@ -62,7 +59,7 @@ function RTC.InitRollView(enter, leave)
     end)
     header:SetScript("OnLeave", leave)
     view.header = header
-    background(header):SetColorTexture(0.11, 0.13, 0.17, 1)
+    background(header):SetAtlas("looting_itemcard_bg")
     view.item = label(header, "GameFontNormal")
     view.item:SetPoint("LEFT", 9, 2)
     view.item:SetPoint("RIGHT", -64, 2)
@@ -71,7 +68,11 @@ function RTC.InitRollView(enter, leave)
     view.bar = CreateFrame("StatusBar", nil, header)
     view.bar:SetPoint("BOTTOMLEFT")
     view.bar:SetPoint("BOTTOMRIGHT")
-    view.bar:SetHeight(3)
+    view.bar:SetHeight(7)
+    background(view.bar):SetAtlas("lootroll-timer-background")
+    local rim = view.bar:CreateTexture(nil, "OVERLAY")
+    rim:SetAllPoints()
+    rim:SetAtlas("lootroll-timer-border")
     view.bar:SetStatusBarTexture("Interface/Buttons/WHITE8X8")
     view.bar:SetMinMaxValues(0, 1)
     scroll:ClearAllPoints()
@@ -100,16 +101,24 @@ end
 local function createRow(index)
     local row = CreateFrame("Button", nil, view.child)
     pool[index] = row
-    row.bg = background(row)
+    background(row):SetAtlas("looting_itemcard_bg")
+    row.bg = row:CreateTexture(nil, "BORDER")
+    row.bg:SetAllPoints()
+    local border = row:CreateTexture(nil, "ARTWORK")
+    border:SetAtlas("lootroll-itementry-background")
+    border:SetAllPoints()
+    row.check = row:CreateTexture(nil, "OVERLAY")
+    row.check:SetAtlas("lootroll-icon-checkmark")
+    row.check:SetSize(14, 14)
+    row.check:SetPoint("RIGHT", -7, 0)
     row.score = label(row, "GameFontNormal", "RIGHT")
     row.score:SetPoint("LEFT", 4, 0)
     row.score:SetWidth(34)
     row.player = label(row, "GameFontHighlight")
-    row.player:SetPoint("LEFT", 48, 0)
+    row.player:SetPoint("LEFT", 45, 0)
     row.player:SetPoint("RIGHT", -124, 0)
     row.state = label(row, "GameFontHighlightSmall", "RIGHT")
-    row.state:SetPoint("RIGHT", -7, 0)
-    row.state:SetWidth(112)
+    row.state:SetWidth(98)
     row:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")
     row:SetScript("OnClick", function(self) RTC.EditNote(self.playerName) end)
     row:SetScript("OnEnter", function(self) view.enter(self, "player:" .. self.playerName) end)
@@ -120,10 +129,13 @@ end
 function RTC.RenderRolls(rows, winners, counts, players, complete)
     local db = RTC.DB
     local compact = db.CompactRolls
-    local height = compact and 18 or 25
+    local height = compact and 21 or 36
     view.compact:SetText(compact and "Expand" or "Compact")
-    view.header:SetHeight(compact and 25 or 36)
-    view.item:SetText(RTC.CurrentItem or (db.NeedAndGreed and "Need / Greed" or "Open rolls"))
+    view.header:SetHeight(compact and 30 or 39)
+    local itemID = RTC.CurrentItem and RTC.CurrentItem:match("|Hitem:(%d+)")
+    local itemIcon = itemID and C_Item.GetItemIconByID(tonumber(itemID))
+    local prefix = itemIcon and ("|T%d:%d|t  "):format(itemIcon, compact and 16 or 24) or ""
+    view.item:SetText(prefix .. (RTC.CurrentItem or (db.NeedAndGreed and "Need / Greed" or "Open rolls")))
     RTC.UpdateRollClock()
     local normal = RTC.Tool.RGBtoEscape(db.ColorNormal)
     local guild = RTC.Tool.RGBtoEscape(db.ColorGuild)
@@ -135,7 +147,10 @@ function RTC.RenderRolls(rows, winners, counts, players, complete)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -(i-1)*height)
         row:SetPoint("TOPRIGHT", 0, -(i-1)*height)
-        row:SetHeight(height)
+        row:SetHeight(height - 3)
+        row.check:SetShown(entry.leading == true)
+        row.state:ClearAllPoints()
+        row.state:SetPoint("RIGHT", entry.leading and -25 or -7, 0)
         row.playerName = entry.name
         local player = players[entry.name]
         local class = player and player.class
@@ -144,6 +159,10 @@ function RTC.RenderRolls(rows, winners, counts, players, complete)
             view.waiting[key] = (view.waiting[key] or 0) + 1
         end
         local icon = db.ShowClassIcon and RTC.Tool.IconClass[class] or ""
+        if icon ~= "" then
+            if not compact then icon = icon:gsub(":0:0:0:0:", ":22:22:0:0:") end
+            icon = icon .. "  "
+        end
         local color = db.ColorName and RAID_CLASS_COLORS[class]
         local rank = player and not compact and db.ShowGuildRank and player.rank or ""
         row.player:SetText(icon .. (color and "|c"..color.colorStr or normal) .. entry.name ..
@@ -168,6 +187,6 @@ function RTC.RenderRolls(rows, winners, counts, players, complete)
     for i = #rows+1, #pool do pool[i]:Hide() end
     view.child:SetHeight(math.max(1, #rows * height))
     view.scroll:UpdateScrollChildRect()
-    RollTrackerForeverFrameStatusText:SetText(("|cffffffff%d rolled|r     |cffb0bac8%d passed|r     |ffffce68%d waiting%s|r")
+    RollTrackerForeverFrameStatusText:SetText(("|cffffffff%d rolled|r     |cffb0bac8%d passed|r     |cffffce68%d waiting%s|r")
         :format(counts.rolled, counts.passed, counts.waiting, complete and "" or " + ?"))
 end
