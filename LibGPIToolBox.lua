@@ -527,8 +527,9 @@ end
 local function SelectTab(self)
 	if not self._gpi_combatlock or not InCombatLockdown() then 
 		local parent=self:GetParent()
-		PanelTemplates_SetTab(parent,self:GetID())
+		parent.selectedTab = self:GetID()
 		for i=1, parent.numTabs do
+			parent.Tabs[i]:SetEnabled(i ~= parent.selectedTab)
 			parent.Tabs[i].content:Hide()
 		end
 		self.content:Show()	
@@ -598,7 +599,8 @@ function Tool.AddTab(frame,name,tabFrame,combatlockdown)
 	frame.numTabs=frame.numTabs and frame.numTabs+1 or 1
 	if frame.Tabs==nil then frame.Tabs={} end
 	
-	frame.Tabs[frame.numTabs]=CreateFrame("Button",frameName.."Tab"..frame.numTabs, frame, "CharacterFrameTabButtonTemplate")
+	frame.Tabs[frame.numTabs]=CreateFrame("Button",frameName.."Tab"..frame.numTabs, frame, "UIPanelButtonTemplate")
+	frame.Tabs[frame.numTabs]:SetSize(60, 22)
 	frame.Tabs[frame.numTabs]:SetID(frame.numTabs)
 	frame.Tabs[frame.numTabs]:SetText(name)
 	frame.Tabs[frame.numTabs]:SetScript("OnClick",SelectTab)	
@@ -607,9 +609,9 @@ function Tool.AddTab(frame,name,tabFrame,combatlockdown)
 	tabFrame:Hide()
 	
 	if frame.numTabs==1 then
-		frame.Tabs[frame.numTabs]:SetPoint("TOPLEFT",frame,"BOTTOMLEFT",5,4)
+		frame.Tabs[frame.numTabs]:SetPoint("TOPLEFT",frame,"BOTTOMLEFT",5,0)
 	else
-		frame.Tabs[frame.numTabs]:SetPoint("TOPLEFT",frame.Tabs[frame.numTabs-1],"TOPRIGHT",-14,0)
+		frame.Tabs[frame.numTabs]:SetPoint("TOPLEFT",frame.Tabs[frame.numTabs-1],"TOPRIGHT",2,0)
 	end
 	
 	SelectTab(frame.Tabs[frame.numTabs])
