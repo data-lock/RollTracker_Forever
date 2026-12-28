@@ -120,76 +120,43 @@ RTC.MSGPREFIX_START="RTC.StartRoll: "
 RTC.LOOTTRACKER_MAXLINES=1000
 
 
-function RTC.GetPlayerList(unsort)
-	local count,start
-	local prefix
-	local ret={}
-	local retName={}
-		
-	if IsInRaid() then
-		prefix="raid"
-		count=MAX_RAID_MEMBERS
-		start=1
-	else
-		prefix="party"
-		count=MAX_PARTY_MEMBERS
-		start=0
-	end
-	
-	
-	for index = start,count do
-		local guildName, guildRankName, guildRankIndex, realm
-		local id
-		if index>0 then
-			id=prefix..index
-		else
-			id="player"
-		end
-		local name=GetUnitName(id)
-		local localizedClass, englishClass, classIndex = UnitClass(id)
-		
-		local rank=""
-		if IsInGuild() and UnitIsInMyGuild(id) then 
-			rank="<".. GuildControlGetRankName( C_GuildInfo.GetGuildRankOrder( UnitGUID(id) ) )..">"
-		else	
-			local guildName, guildRankName, guildRankIndex, realm = GetGuildInfo(id)
-			if guildName and guildRankName then
-				rank="<"..guildName.." / "..guildRankName..">"
-			end
-		end
+local function restricted(value)
+    return issecretvalue and issecretvalue(value)
+end
 
-		if name~=nil then
-			
-			local entry={
-				["name"]=name,
-				["rank"]=rank,
-				["class"]=englishClass,
-				}
-			tinsert(ret,entry)
-			retName[name]=entry
-		end
-		
-	end
-	
-	--[[
-	if isDebug then
-		for i=1,39 do
-			local name="Very Long Dummy Charakter Name"..i
-			local entry={
-				["name"]=name,
-				["class"]="PRIEST",
-				}
-			tinsert(ret,entry)
-			retName[name]=entry
-		end
-	end
-	--]]
-	
-	if unsort then
-		sort(ret,function(a,b) return (a.class<b.class or (a.class==b.class and a.name < b.name)) end)
-	end
+local function guildLabel(unit)
+    if not RTC.DB.ShowGuildRank then return "" end
+    local guild, rank = GetGuildInfo(unit)
+    if restricted(guild) or restricted(rank) or not guild or not rank then return "" end
+    local sameGuild = UnitIsInMyGuild(unit)
+    if restricted(sameGuild) then return "" end
+    if sameGuild then return "<" .. rank .. ">" end
+    return "<" .. guild .. " / " .. rank .. ">"
+end
 
-	return ret,retName
+function RTC.GetPlayerList(sortByClass)
+    local list, byName = {}, {}
+    local raid = IsInRaid()
+    local expected = math.max(1, GetNumGroupMembers())
+    local first = raid and 1 or 0
+    for i = first, first + expected - 1 do
+        local unit = i == 0 and "player" or (raid and "raid" or "party") .. i
+        local name = GetUnitName(unit)
+        if not restricted(name) and name and not byName[name] then
+            local _, class = UnitClass(unit)
+            if restricted(class) then class = nil end
+            local entry = {name=name, class=class, rank=guildLabel(unit)}
+            table.insert(list, entry)
+            byName[name] = entry
+        end
+    end
+    if sortByClass then
+        table.sort(list, function(a, b)
+            local left, right = a.class or "", b.class or ""
+            return left < right or (left == right and a.name < b.name)
+        end)
+    end
+    return list, byName, #list == expected
 end
 
 function RTC.PopupMinimap(frame)
@@ -776,10 +743,12 @@ end
 local function LeaveHyperlink(self)
 	GameTooltip:Hide()
 end
-local function ClickHyperlink(self,link,text)
+local function ClickHyperlink(self,link,text,button)
 	local part=RTC.Tool.Split(link,":")
 	if part[1]=="player" then 
 		RTC.EditNote(part[2])
+    elseif part[1] == "item" then
+        SetItemRef(link, text, button, DEFAULT_CHAT_FRAME)
 	end
 end
 
@@ -1014,7 +983,7 @@ local function Event_CHAT_MSG_LOOT (arg1)
 		item=string.match(arg1, RTC.PatternLootOwn)
 	end
 	
-	if name~=nil and item~=nil then
+	if not restricted(name) and name and item then
 		RTC.AddLoot(name,item)
 	end	
 	
@@ -1088,12 +1057,22 @@ end
 -- Roll 
 
 function RTC.RaidRoll()
-	RTC.IsRaidRoll=RTC.GetPlayerList(true)
+	local list, _, complete = RTC.GetPlayerList(true)
+    if not complete then
+        RTC.IsRaidRoll = nil
+        print(RTC.MSGPREFIX .. "Raid roll cancelled. The full roster is unavailable.")
+        return
+    end
+    RTC.IsRaidRoll = list
 	RandomRoll(1, #RTC.IsRaidRoll)
 end
 
 function RTC.RaidRollList()
-	local party=RTC.GetPlayerList(true)
+	local party, _, complete = RTC.GetPlayerList(true)
+    if not complete then
+        print(RTC.MSGPREFIX .. "The full roster is unavailable.")
+        return
+    end
 	for i,entry in ipairs(party) do
 		RTC.AddChat(i..". "..entry.name)
 	end
@@ -1109,7 +1088,8 @@ function RTC.AddRoll(name,roll,low,high)
 		return 
 	end
 	
-	if RTC.IsRaidRoll and low=="1" and tonumber(high)==#RTC.IsRaidRoll and name==GetUnitName("player") then
+	local player = RTC.IsRaidRoll and GetUnitName("player")
+    if RTC.IsRaidRoll and not restricted(player) and name == player and low == "1" and tonumber(high) == #RTC.IsRaidRoll then
 		roll=tonumber(roll)
 		RTC.AddChat(RTC.MSGPREFIX..string.format(L["MsgRaidRoll"],RTC.IsRaidRoll[roll].name,roll))
 		RTC.IsRaidRoll=nil
@@ -1198,7 +1178,7 @@ end
 function RTC.UpdateRollList ()
 	local rollText = ""
 	
-	local party,partyName = RTC.GetPlayerList()
+	local party,partyName,complete = RTC.GetPlayerList()
 	
 	table.sort(RTC.rollArray, RTC.SortRolls)
 	
@@ -1228,7 +1208,7 @@ function RTC.UpdateRollList ()
 	rollText = rollText.. RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo) .. L["TxtLine"] .. "\n"
 	local gtxt=RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo)
 	local missClasses={}
-	RTC.allRolled=true
+	RTC.allRolled=complete
 	for i,p in ipairs(party) do 
 		if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
 			local iconClass=RTC.Tool.IconClass[partyName[p.name].class]
@@ -1303,7 +1283,11 @@ end
 function RTC.NotRolled ()
 	if IsInGroup() or IsInRaid() then
 	
-		local party,partyName = RTC.GetPlayerList()
+		local party, _, complete = RTC.GetPlayerList()
+        if not complete then
+            print(RTC.MSGPREFIX .. "The full roster is unavailable.")
+            return
+        end
 		local names=""
 		for i,p in ipairs(party) do 
 			if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
@@ -1466,31 +1450,29 @@ function RTC.AddLoot (name,lootitem)
 		["class"]=class,
 		["timestamp"]=t,
 		}
-	--RTC.DB.DEBUGHELP_ITEM=lootitem
-	
-	loot.itemName, loot.itemLink, loot.itemRarity, loot.itemLevel, _, _,
-		_, _, _, loot.itemIcon, loot.itemSellPrice,loot.itemType =C_Item.GetItemInfo(string.match(lootitem,"|H(.+)%["))
-	
-	loot.ItemCount=tonumber(string.match(lootitem,"|rx(%d+)") or 1)
-
-	
-	if RTC.DB.LootTracker.Rarity[loot.itemRarity] or 
-			RTC.DB.LootTracker.ItemType[loot.itemType] or
-				RTC.whitelist[string.match(loot.itemLink,"item:(.-):") or 0] then
-		
-		while #RollTrackerForeverLoot>=RTC.DB.LootTracker.NbLoots do
-			tremove(RollTrackerForeverLoot,1)
-		end
-		
-		tinsert(RollTrackerForeverLoot,loot)	
-		RTC.CSVList_AddItem(loot)
-		RTC.LootList_AddItem(loot)
-		RTC.UpdateLootList()		
-	end
-	
-	
-	
-	
+    local link = lootitem:match("(|Hitem:%d+.-|h.-|h)")
+    if not link then return end
+    local itemID = link:match("item:(%d+)")
+    loot.ItemCount = tonumber(lootitem:match("|rx(%d+)")) or 1
+    local history = RollTrackerForeverLoot
+    local function record()
+        local settings = RTC.DB.LootTracker
+        if not settings.Enable or history ~= RollTrackerForeverLoot then return end
+        local title, fullLink, rarity, level, _, _, _, _, _, icon, price, classID = C_Item.GetItemInfo(link)
+        if not fullLink then return end
+        if not (settings.Rarity[rarity] or settings.ItemType[classID] or RTC.whitelist[itemID]) then return end
+        loot.itemName, loot.itemLink, loot.itemRarity, loot.itemLevel = title, fullLink, rarity, level
+        loot.itemIcon, loot.itemSellPrice, loot.itemType = icon, price, classID
+        local limit = math.max(1, tonumber(settings.NbLoots) or RTC.LOOTTRACKER_MAXLINES)
+        while #history >= limit do table.remove(history, 1) end
+        table.insert(history, loot)
+        RTC.CSVList_AddItem(loot)
+        RTC.LootList_AddItem(loot)
+        RTC.UpdateLootList()
+    end
+    -- The loot message can arrive before item data is cached.
+    local item = Item:CreateFromItemLink(link)
+    if not item:IsItemEmpty() then item:ContinueOnItemLoad(record) end
 end
 
 function RTC.ClearLoot(doMsg)

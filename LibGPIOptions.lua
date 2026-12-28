@@ -376,32 +376,26 @@ function Options.AddColorButton(DB,Var,Init,Text,width)
 	but:GetNormalTexture():SetVertexColor(DB[Var].r,DB[Var].g,DB[Var].b,DB[Var].a)
 	but.ColR,but.ColG,but.ColB,but.ColA=DB[Var].r,DB[Var].g,DB[Var].b,DB[Var].a
 		
-	local function callback(previousValues)
-		local newR, newG, newB, newA
+    local function preview(r, g, b, a)
+        but:GetNormalTexture():SetVertexColor(r, g, b, a)
+        but.ColR, but.ColG, but.ColB, but.ColA = r, g, b, a
+    end
 
-		if previousValues then
-			newR, newG, newB, newA = unpack(previousValues)
-		else
-			newA, newR, newG, newB = 1.0 - OpacitySliderFrame:GetValue(), ColorPickerFrame:GetColorRGB()
-		end
-		but:GetNormalTexture():SetVertexColor(newR, newG, newB, newA)
-		but.ColR,but.ColG,but.ColB,but.ColA=newR, newG, newB, newA		
-	end
-	
-	but:SetScript(
-		"OnClick",
-		function(self)
-			local r, g, b, a = but.ColR,but.ColG,but.ColB,but.ColA
-			ColorPickerFrame.hasOpacity, ColorPickerFrame.opacity = true, 1.0 - a
-			ColorPickerFrame.previousValues = {r, g, b, a}
-			ColorPickerFrame.func, ColorPickerFrame.opacityFunc, ColorPickerFrame.cancelFunc = callback, callback, callback
-			ColorPickerFrame:SetColorRGB(r, g, b)
-			ColorPickerFrame:Hide()
-			ColorPickerFrame:Show()
-		end
-	)
-	
-	return but
+    but:SetScript("OnClick", function()
+        local picker = ColorPickerFrame
+        local r, g, b, a = but.ColR, but.ColG, but.ColB, but.ColA
+        local function changed()
+            local red, green, blue = picker:GetColorRGB()
+            preview(red, green, blue, picker:GetColorAlpha())
+        end
+        picker:SetupColorPickerAndShow({
+            r=r, g=g, b=b, opacity=a, hasOpacity=true,
+            swatchFunc=changed, opacityFunc=changed,
+            cancelFunc=function() preview(r, g, b, a) end,
+        })
+    end)
+
+    return but
 end
 
 
