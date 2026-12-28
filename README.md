@@ -1,6 +1,6 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.4 is awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.5 is awaiting in-game testing.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 

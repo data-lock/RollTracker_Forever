@@ -336,9 +336,6 @@
 							<OnMouseWheel>
 								RollTrackerForever_Addon.ScrollLootList(self,delta)
 							</OnMouseWheel>
-							<OnHyperlinkClick>
-								ChatFrame_OnHyperlinkShow(DEFAULT_CHAT_FRAME,link,text,button)
-							</OnHyperlinkClick>
 						</Scripts>
 						
 					</ScrollingMessageFrame>
@@ -415,9 +412,6 @@
 			<OnLoad>
 				RollTrackerForever_Addon.OnLoad()
 			</OnLoad>
-			<OnEvent>
-				RollTrackerForever_Addon.OnEvent(event, ...);
-			</OnEvent>
 		</Scripts>
 	</Frame>
 </Ui>
