@@ -318,7 +318,7 @@
 						</Scripts>
 					</Button>
 					
-					<ScrollingMessageFrame enableMouseWheel="true" name="$parent_MessageFrame"  parentKey="MessageFrame" enableMouseClicks="true" >
+					<ScrollingMessageFrame name="$parent_MessageFrame"  parentKey="MessageFrame" enableMouse="true" >
 						<Anchors>
 							<Anchor point="TOP" />
 							<Anchor point="LEFT" relativePoint="LEFT" relativeTo="$parentClearButton"/>
@@ -332,6 +332,7 @@
 							<AbsDimension x="270" y="0"/>
 						</Size>
 						<Scripts>
+							<OnLoad>self:EnableMouseWheel(true)</OnLoad>
 							<OnMouseWheel>
 								RollTrackerForever_Addon.ScrollLootList(self,delta)
 							</OnMouseWheel>
@@ -382,7 +383,7 @@
 							</OnClick>
 						</Scripts>
 					</Button>
-					<ScrollingMessageFrame enableMouseWheel="true" name="$parent_MessageFrame"  parentKey="MessageFrame" enableMouseClicks="true" >
+					<ScrollingMessageFrame name="$parent_MessageFrame"  parentKey="MessageFrame" enableMouse="true" >
 						<Anchors>
 							<Anchor point="TOP" />
 							<Anchor point="LEFT" relativePoint="LEFT" relativeTo="$parentExportButton"/>
@@ -396,6 +397,7 @@
 							<AbsDimension x="270" y="0"/>
 						</Size>
 						<Scripts>
+							<OnLoad>self:EnableMouseWheel(true)</OnLoad>
 							<OnMouseWheel>
 								RollTrackerForever_Addon.ScrollCSVList(self,delta)
 							</OnMouseWheel>							
