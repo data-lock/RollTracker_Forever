@@ -706,12 +706,17 @@ function RTC.OptionsInit()
 end
 
 -- notesystem
-local function hooked_createTooltip(self)
-	local name, unit = self:GetUnit()
-	if (name) and (unit) and UnitIsPlayer(unit) and RTC.Notes[name] then
-		self:AddLine(RTC.Notes[name])
-		self:Show()	
-	end
+local function addPlayerNote(self)
+    if self ~= GameTooltip then return end
+    local name, unit
+    if TooltipUtil and TooltipUtil.GetDisplayedUnit then
+        name, unit = TooltipUtil.GetDisplayedUnit(self)
+    elseif self.GetUnit then
+        name, unit = self:GetUnit()
+    end
+    if name and unit and UnitIsPlayer(unit) and RTC.Notes[name] then
+        self:AddLine(RTC.Notes[name])
+    end
 end
 
 
@@ -800,7 +805,12 @@ local function initHyperlink(frame)
 	frame:SetScript("OnHyperlinkClick",ClickHyperlink)	
 	
 	if StaticPopupDialogs["RollTrackerForever_AddNote"]==nil then
-		GameTooltip:HookScript("OnTooltipSetUnit", hooked_createTooltip)
+		if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+            and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, addPlayerNote)
+        elseif GameTooltip:HasScript("OnTooltipSetUnit") then
+            GameTooltip:HookScript("OnTooltipSetUnit", addPlayerNote)
+        end
 		
 		StaticPopupDialogs["RollTrackerForever_AddNote"] = {
 			text = L.MsgAddNote,
