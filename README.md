@@ -1,6 +1,6 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.1.3 is a development build awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.1.4 is a development build awaiting in-game testing.
 
 Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
 

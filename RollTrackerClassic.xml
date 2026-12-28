@@ -15,8 +15,7 @@
 	<Frame name="RollTrackerForeverMainWindow" inherits="BackdropTemplate" parent="UIParent" hidden="true" movable="true" enableMouse="true" frameStrata="HIGH" resizable="true">
 		<Size><AbsDimension x="194" y="170"/></Size>
 		<Anchors>
-			<Anchor point="CENTER"/>
-			<Offset><AbsDimension x="300" y="0"/></Offset>
+			<Anchor point="CENTER" x="300" y="0"/>
 		</Anchors>
 			
 		

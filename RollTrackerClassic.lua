@@ -714,6 +714,7 @@ local function addPlayerNote(self)
     elseif self.GetUnit then
         name, unit = self:GetUnit()
     end
+    if issecretvalue and (issecretvalue(name) or issecretvalue(unit)) then return end
     if name and unit and UnitIsPlayer(unit) and RTC.Notes[name] then
         self:AddLine(RTC.Notes[name])
     end
