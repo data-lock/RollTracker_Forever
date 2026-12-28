@@ -29,3 +29,16 @@ assert(announcement == "RTC: Greed! Bob 50", announcement)
 RTC.AddRoll("Ada","2","1","100")
 RTC.RollAnnounce()
 assert(announcement == "RTC: Need! Ada 2", announcement)
+
+RTC.L.MsgForcedAnnounce = "No rolls"
+for _, mode in ipairs({true, false}) do
+    RTC.ClearRolls()
+    RTC.DB.NeedAndGreed = mode
+    RTC.AddRoll("Ada","0","1","100")
+    RTC.AddRoll("Bob","0","1","100")
+    RTC.RollAnnounce()
+    assert(announcement == "RTC: No rolls", announcement)
+    RTC.AddRoll("Cal","1","1","100")
+    RTC.RollAnnounce()
+    assert(announcement:find("Cal 1") and not announcement:find("Ada"))
+end

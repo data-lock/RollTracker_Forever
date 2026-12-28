@@ -120,76 +120,43 @@ RTC.MSGPREFIX_START="RTC.StartRoll: "
 RTC.LOOTTRACKER_MAXLINES=1000
 
 
-function RTC.GetPlayerList(unsort)
-	local count,start
-	local prefix
-	local ret={}
-	local retName={}
-		
-	if IsInRaid() then
-		prefix="raid"
-		count=MAX_RAID_MEMBERS
-		start=1
-	else
-		prefix="party"
-		count=MAX_PARTY_MEMBERS
-		start=0
-	end
-	
-	
-	for index = start,count do
-		local guildName, guildRankName, guildRankIndex, realm
-		local id
-		if index>0 then
-			id=prefix..index
-		else
-			id="player"
-		end
-		local name=GetUnitName(id)
-		local localizedClass, englishClass, classIndex = UnitClass(id)
-		
-		local rank=""
-		if IsInGuild() and UnitIsInMyGuild(id) then 
-			rank="<".. GuildControlGetRankName( C_GuildInfo.GetGuildRankOrder( UnitGUID(id) ) )..">"
-		else	
-			local guildName, guildRankName, guildRankIndex, realm = GetGuildInfo(id)
-			if guildName and guildRankName then
-				rank="<"..guildName.." / "..guildRankName..">"
-			end
-		end
+local function restricted(value)
+    return issecretvalue and issecretvalue(value)
+end
 
-		if name~=nil then
-			
-			local entry={
-				["name"]=name,
-				["rank"]=rank,
-				["class"]=englishClass,
-				}
-			tinsert(ret,entry)
-			retName[name]=entry
-		end
-		
-	end
-	
-	--[[
-	if isDebug then
-		for i=1,39 do
-			local name="Very Long Dummy Charakter Name"..i
-			local entry={
-				["name"]=name,
-				["class"]="PRIEST",
-				}
-			tinsert(ret,entry)
-			retName[name]=entry
-		end
-	end
-	--]]
-	
-	if unsort then
-		sort(ret,function(a,b) return (a.class<b.class or (a.class==b.class and a.name < b.name)) end)
-	end
+local function guildLabel(unit)
+    if not RTC.DB.ShowGuildRank then return "" end
+    local guild, rank = GetGuildInfo(unit)
+    if restricted(guild) or restricted(rank) or not guild or not rank then return "" end
+    local sameGuild = UnitIsInMyGuild(unit)
+    if restricted(sameGuild) then return "" end
+    if sameGuild then return "<" .. rank .. ">" end
+    return "<" .. guild .. " / " .. rank .. ">"
+end
 
-	return ret,retName
+function RTC.GetPlayerList(sortByClass)
+    local list, byName = {}, {}
+    local raid = IsInRaid()
+    local expected = math.max(1, GetNumGroupMembers())
+    local first = raid and 1 or 0
+    for i = first, first + expected - 1 do
+        local unit = i == 0 and "player" or (raid and "raid" or "party") .. i
+        local name = GetUnitName(unit)
+        if not restricted(name) and name and not byName[name] then
+            local _, class = UnitClass(unit)
+            if restricted(class) then class = nil end
+            local entry = {name=name, class=class, rank=guildLabel(unit)}
+            table.insert(list, entry)
+            byName[name] = entry
+        end
+    end
+    if sortByClass then
+        table.sort(list, function(a, b)
+            local left, right = a.class or "", b.class or ""
+            return left < right or (left == right and a.name < b.name)
+        end)
+    end
+    return list, byName, #list == expected
 end
 
 function RTC.PopupMinimap(frame)
@@ -238,10 +205,47 @@ function RTC.GetAutoChannel ()
 	return channel
 end
 
+local skippedChat = 0
+
+local function readableChat(text)
+    if issecretvalue and issecretvalue(text) then
+        skippedChat = skippedChat + 1
+        return false
+    end
+    return type(text) == "string"
+end
+
+local function versionText()
+    local version, build, _, interface = GetBuildInfo()
+    return ("%s %s | WoW %s (%s) | Interface %s | %s"):format(
+        RTC.Title, RTC.Version, version, build, interface, GetLocale())
+end
+
+function RTC.PrintVersion()
+    print(versionText())
+end
+
+function RTC.DiagnosticsText()
+    local function state(enabled) return enabled and "On" or "Off" end
+    return table.concat({
+        versionText(), "",
+        "Session",
+        "Group loot window  " .. RTC.LootHistoryStatus(),
+        "Roll entries  " .. #RTC.rollArray,
+        "Loot records  " .. #RollTrackerForeverLoot,
+        "Restricted chat events skipped since reload  " .. skippedChat, "",
+        "Settings",
+        "Need/Greed  " .. state(RTC.DB.NeedAndGreed),
+        "Ignore duplicates  " .. state(RTC.DB.IgnoreDouble),
+        "Loot tracking  " .. state(RTC.DB.LootTracker.Enable),
+    }, "\n")
+end
+
 function RTC.AddChat(msg)
 	if msg~=nil and msg~="" then
 		if IsInGroup() or IsInRaid() then
-			SendChatMessage(msg , RTC.GetAutoChannel())
+			local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+            if send then send(msg, RTC.GetAutoChannel()) end
 		else
 			DEFAULT_CHAT_FRAME:AddMessage(msg,RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
@@ -256,51 +260,6 @@ function RTC.AllowInInstance()
 		instanceType="party"
 	end
 	return RTC.DB["NotfiyIn"..instanceType]
-end
-
--- LootHistory
-local function MyLootHistoryFrame_FullUpdate(self)
-	local numItems = C_LootHistory.GetNumItems()	
-	for i=1,numItems do
-		if self.itemFrames[i] and self.itemFrames[i].rollID and RTC.LootHistoryCleardRollID[self.itemFrames[i].rollID]  then
-			self.itemFrames[i]:Hide()
-		end
-	end
-end
-
-function RTC.LootHistoryClear()
-    if not (LootHistoryFrame and LootHistoryFrame.itemFrames and LootHistoryFrame_FullUpdate and C_LootHistory and C_LootHistory.GetNumItems) then return end
-	if RTC.LootHistroyFrameHooked==nil then
-		RTC.LootHistroyFrameHooked=true
-		hooksecurefunc("LootHistoryFrame_FullUpdate",MyLootHistoryFrame_FullUpdate)
-	end
-	
-	local numItems = C_LootHistory.GetNumItems()
-	
-	for i=1,numItems do
-		if LootHistoryFrame.itemFrames[i] then 
-			RTC.LootHistoryCleardRollID[LootHistoryFrame.itemFrames[i].rollID]=true			
-		end
-	end
-		
-	LootHistoryFrame_FullUpdate(LootHistoryFrame)
-end
-
-function RTC.LootHistoryShow(rollID)
-    if not (LootHistoryFrame and ToggleLootHistoryFrame and LootHistoryFrame_FullUpdate and LootHistoryFrame.expandedRolls) then return end
-	if not LootHistoryFrame:IsShown() or rollID==nil then
-		ToggleLootHistoryFrame()
-	end
-	if rollID then 
-		LootHistoryFrame.expandedRolls[rollID] = true
-		LootHistoryFrame_FullUpdate(LootHistoryFrame)
-	end	
-end
-
-function RTC.LootHistoryHide()
-	RTC.LootHistoryCountHandle=0
-	wipe(RTC.LootHistoryHandle)
-	if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
 end
 
 -- GUI
@@ -721,17 +680,10 @@ local function addPlayerNote(self)
 end
 
 
-local EditEntry
-function RTC.EditNote(entry)
-	StaticPopup_Hide("RollTrackerForever_AddNote")	
-	if entry then 
-		EditEntry=entry		
-		StaticPopup_Show("RollTrackerForever_AddNote", entry)
-	end
-end
-
 function RTC.notes_clear()
-	wipe(RTC.Notes)
+    RTC.CloseNote()
+    wipe(RTC.Notes)
+    RTC.RefreshNotes()
 	DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgNotesCleared"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 	
 end
@@ -756,7 +708,7 @@ local function EnterHyperlink(self,link,text)
 		GameTooltip:ClearLines()
 		
 		local guid=UnitGUID(part[2])
-		if guid then
+		if not (issecretvalue and issecretvalue(guid)) and guid then
 			GameTooltip:SetHyperlink("|Hunit:"..guid.."|h["..part[2].."]|h")
 		else
 			GameTooltip:AddLine(part[2])
@@ -791,10 +743,12 @@ end
 local function LeaveHyperlink(self)
 	GameTooltip:Hide()
 end
-local function ClickHyperlink(self,link,text)
+local function ClickHyperlink(self,link,text,button)
 	local part=RTC.Tool.Split(link,":")
 	if part[1]=="player" then 
 		RTC.EditNote(part[2])
+    elseif part[1] == "item" then
+        SetItemRef(link, text, button, DEFAULT_CHAT_FRAME)
 	end
 end
 
@@ -803,51 +757,16 @@ local function initHyperlink(frame)
 	frame:SetHyperlinksEnabled(true);
 	frame:SetScript("OnHyperlinkEnter",EnterHyperlink)
 	frame:SetScript("OnHyperlinkLeave",LeaveHyperlink)	
-	frame:SetScript("OnHyperlinkClick",ClickHyperlink)	
-	
-	if StaticPopupDialogs["RollTrackerForever_AddNote"]==nil then
-		if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
-            and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
-            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, addPlayerNote)
-        elseif GameTooltip:HasScript("OnTooltipSetUnit") then
-            GameTooltip:HookScript("OnTooltipSetUnit", addPlayerNote)
-        end
-		
-		StaticPopupDialogs["RollTrackerForever_AddNote"] = {
-			text = L.MsgAddNote,
-			button1 = ACCEPT,
-			button2 = CANCEL,
-			hasEditBox = 1,
-			maxLetters = 48,
-			countInvisibleLetters = true,
-			editBoxWidth = 350,
-			OnAccept = function(self)
-				RTC.Notes[EditEntry]=self.editBox:GetText()
-			end,
-			OnShow = function(self)
-				self.editBox:SetText(RTC.Notes[EditEntry] or "");
-				self.editBox:SetFocus();
-			end,
-			OnHide = function(self)
-				ChatEdit_FocusActiveWindow();
-				self.editBox:SetText("");			
-			end,
-			EditBoxOnEnterPressed = function(self)
-				local parent = self:GetParent();
-				RTC.Notes[EditEntry]=parent.editBox:GetText()
-				parent:Hide();
-			end,
-			EditBoxOnEscapePressed = function(self)
-				self:GetParent():Hide();
-			end,
-			timeout = 0,
-			exclusive = 1,
-			whileDead = 1,
-			hideOnEscape = 1
-		}
-	
-	end
-	
+	frame:SetScript("OnHyperlinkClick",ClickHyperlink)
+end
+
+local function registerNoteTooltip()
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+        and Enum.TooltipDataType and Enum.TooltipDataType.Unit then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, addPlayerNote)
+    elseif GameTooltip:HasScript("OnTooltipSetUnit") then
+        GameTooltip:HookScript("OnTooltipSetUnit", addPlayerNote)
+    end
 end
 
 -- Init
@@ -862,10 +781,7 @@ function RTC.Init ()
 	RTC.rollUndoNames = {}
 	RTC.lootUndo={}
 	
-	RTC.LootHistoryCloseTimer=0	
-	RTC.LootHistoryCountHandle=0
-	RTC.LootHistoryHandle={}
-	RTC.LootHistoryCleardRollID={}
+
 	
 	-- using strings from GlobalStrings.lua
 	RTC.PatternRoll = RTC.Tool.CreatePattern(RANDOM_ROLL_RESULT)
@@ -934,7 +850,7 @@ function RTC.Init ()
 		{"clear","",{
 				{"rolls",L["SlashClearRolls"],RTC.ClearRolls,true},
 				{"loot",L["SlashClearLoot"],RTC.ClearLoot,true},
-				{"lootrolls",L["SlashClearLootRolls"],RTC.LootHistoryClear},
+				{"lootrolls","Dismiss the group loot window (keeps history)",RTC.LootHistoryClear},
 				{"notes",L["SlashClearNotes"],RTC.notes_clear},
 			},
 		},
@@ -952,7 +868,9 @@ function RTC.Init ()
 		{"reset",L["SlashReset"],RTC.ResetWindow},
 		{{"config","setup","options"},L["SlashConfig"],RTC.Options.Open,1},
 		{"about",L["SlashAbout"],RTC.Options.Open,4},
-		{"debug","",{
+		{"version","Show addon and client versions",RTC.PrintVersion},
+        {{"diagnostics","diag"},"Show local session and tracking details",RTC.ShowDiagnostics},
+        {"debug","",{
 				{"%","",RTC.AddRoll}
 			},
 		},
@@ -996,9 +914,10 @@ function RTC.Init ()
 		
 	RTC.Tool.OnUpdate(RTC.Timers)
 	
-	if LootHistoryFrame then hooksecurefunc(LootHistoryFrame, "Hide", RTC.LootHistoryHide) end
+
 	
 	
+	registerNoteTooltip()
 	initHyperlink(RollTrackerRollText)
 	initHyperlink(RollTrackerForeverLootFrame_MessageFrame)
 	RTC.OptionsUpdate()
@@ -1008,14 +927,7 @@ end
 
 local lastCountDown
 function RTC.Timers()
-	if RTC.LootHistoryCloseTimer>0 and RTC.LootHistoryCloseTimer<time() and RTC.LootHistoryCountHandle<=0 then
-		if RTC.DB.AutoCloseLootRolls then
-			if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
-			if LootHistoryFrame then LootHistoryFrame:Hide() end
-		end
-		RTC.LootHistoryCloseTimer=0
-		RTC.LootHistoryCountHandle=0
-	end
+	RTC.UpdateLootHistoryTimer()
 
 	if RTC.Countdown ~=nil then
 		local sec=math.floor(RTC.Countdown-GetTime()+0.999)
@@ -1062,39 +974,16 @@ local function Event_ADDON_LOADED(arg1)
 	RTC.Tool.AddDataBrocker(RTC.IconDice, RTC.MenuButtonClick, RTC.MenuToolTip)
 end
 
-local function Event_START_LOOT_ROLL(arg1,arg2,arg3)
-	--START_LOOT_ROLL: rollID, rollTime, lootHandle
-	if RTC.DB.AutoLootRolls then
-		RTC.LootHistoryShow(arg1)
-	end
-	if not arg3 then return end
-	RTC.LootHistoryHandle[arg3]=true
-	RTC.LootHistoryCountHandle=RTC.LootHistoryCountHandle+1
-	RTC.LootHistoryCloseTimer=0	
-end
-
-local function Event_LOOT_ROLLS_COMPLETE(arg1)
-	--LOOT_ROLLS_COMPLETE: lootHandle
-	if RTC.LootHistoryHandle[arg1]==true then
-		RTC.LootHistoryHandle[arg1]=nil
-		RTC.LootHistoryCountHandle=RTC.LootHistoryCountHandle-1
-		if RTC.LootHistoryCountHandle<=0 then
-			RTC.LootHistoryCountHandle=0 
-			wipe(RTC.LootHistoryHandle)
-			RTC.LootHistoryCloseTimer=time()+(RTC.DB.AutoCloseDelay or 5)				
-		end	
-	end
-end
-
 local function Event_CHAT_MSG_LOOT (arg1)	
 	-- %s receives loot : %s|Hitem :%d :%d :%d :%d|h[%s]|h%s. 
-	name, item =string.match(arg1, RTC.PatternLoot)
+	if not readableChat(arg1) then return end
+    local name, item = string.match(arg1, RTC.PatternLoot)
 	if not name or not item then
 		name=GetUnitName("player")
 		item=string.match(arg1, RTC.PatternLootOwn)
 	end
 	
-	if name~=nil and item~=nil then
+	if not restricted(name) and name and item then
 		RTC.AddLoot(name,item)
 	end	
 	
@@ -1105,6 +994,7 @@ local function Event_CHAT_MSG_LOOT (arg1)
 end
 
 local function Event_CHAT_MSG_SYSTEM (arg1)
+    if not readableChat(arg1) then return end
 	for name, roll, low, high in string.gmatch(arg1, RTC.PatternRoll) do
 		--print(".."..name.." "..roll.." "..low.." "..high)		
 		RTC.AddRoll(name,roll,low,high)		
@@ -1113,6 +1003,7 @@ local function Event_CHAT_MSG_SYSTEM (arg1)
 end
 
 local function Event_Generic_CHAT_MSG(msg,name)
+    if not readableChat(msg) or not readableChat(name) then return end
 	local dopass=false
 	if RTC.PassTags[msg] then
 		dopass=true		
@@ -1151,8 +1042,7 @@ function RTC.OnLoad()
     RollTrackerForeverMainWindow:SetResizeBounds(194,170)
 	
 	RTC.Tool.RegisterEvent("ADDON_LOADED",Event_ADDON_LOADED)
-	RTC.Tool.RegisterEvent("START_LOOT_ROLL",Event_START_LOOT_ROLL)
-	RTC.Tool.RegisterEvent("LOOT_ROLLS_COMPLETE",Event_LOOT_ROLLS_COMPLETE)
+	RTC.RegisterLootHistory()
 	
 	RTC.Tool.RegisterEvent("CHAT_MSG_LOOT",Event_CHAT_MSG_LOOT)
 	RTC.Tool.RegisterEvent("CHAT_MSG_SYSTEM",Event_CHAT_MSG_SYSTEM)
@@ -1167,12 +1057,22 @@ end
 -- Roll 
 
 function RTC.RaidRoll()
-	RTC.IsRaidRoll=RTC.GetPlayerList(true)
+	local list, _, complete = RTC.GetPlayerList(true)
+    if not complete then
+        RTC.IsRaidRoll = nil
+        print(RTC.MSGPREFIX .. "Raid roll cancelled. The full roster is unavailable.")
+        return
+    end
+    RTC.IsRaidRoll = list
 	RandomRoll(1, #RTC.IsRaidRoll)
 end
 
 function RTC.RaidRollList()
-	local party=RTC.GetPlayerList(true)
+	local party, _, complete = RTC.GetPlayerList(true)
+    if not complete then
+        print(RTC.MSGPREFIX .. "The full roster is unavailable.")
+        return
+    end
 	for i,entry in ipairs(party) do
 		RTC.AddChat(i..". "..entry.name)
 	end
@@ -1188,7 +1088,8 @@ function RTC.AddRoll(name,roll,low,high)
 		return 
 	end
 	
-	if RTC.IsRaidRoll and low=="1" and tonumber(high)==#RTC.IsRaidRoll and name==GetUnitName("player") then
+	local player = RTC.IsRaidRoll and GetUnitName("player")
+    if RTC.IsRaidRoll and not restricted(player) and name == player and low == "1" and tonumber(high) == #RTC.IsRaidRoll then
 		roll=tonumber(roll)
 		RTC.AddChat(RTC.MSGPREFIX..string.format(L["MsgRaidRoll"],RTC.IsRaidRoll[roll].name,roll))
 		RTC.IsRaidRoll=nil
@@ -1268,7 +1169,7 @@ function RTC.FormatRollText (roll,party,partyName)
 	
 	return 	"|Hplayer:"..roll.Name.."|h"..
 			colorTied..string.format("%3d",roll.Roll)..": "..
-			iconClass..colorName.. roll.Name ..colorRank.. rank.."|r "..
+			iconClass..colorName.. roll.Name .. RTC.NoteMarker(roll.Name) ..colorRank.. rank.."|r "..
 			colorCheat..txtRange.."|r "..
 			colorCheat..txtCount.."|h\n"
 
@@ -1277,7 +1178,7 @@ end
 function RTC.UpdateRollList ()
 	local rollText = ""
 	
-	local party,partyName = RTC.GetPlayerList()
+	local party,partyName,complete = RTC.GetPlayerList()
 	
 	table.sort(RTC.rollArray, RTC.SortRolls)
 	
@@ -1307,7 +1208,7 @@ function RTC.UpdateRollList ()
 	rollText = rollText.. RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo) .. L["TxtLine"] .. "\n"
 	local gtxt=RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo)
 	local missClasses={}
-	RTC.allRolled=true
+	RTC.allRolled=complete
 	for i,p in ipairs(party) do 
 		if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
 			local iconClass=RTC.Tool.IconClass[partyName[p.name].class]
@@ -1320,7 +1221,7 @@ function RTC.UpdateRollList ()
 			if RTC.DB.ShowGuildRank and partyName[p.name] and partyName[p.name].rank then
 				rank=" "..partyName[p.name].rank
 			end
-			gtxt = gtxt.. "|Hplayer:"..p.name.."|h".. iconClass .. p.name ..rank .."|h\n"
+			gtxt = gtxt.. "|Hplayer:"..p.name.."|h".. iconClass .. p.name .. RTC.NoteMarker(p.name) ..rank .."|h\n"
 			RTC.allRolled=false
 		end
 	end
@@ -1382,7 +1283,11 @@ end
 function RTC.NotRolled ()
 	if IsInGroup() or IsInRaid() then
 	
-		local party,partyName = RTC.GetPlayerList()
+		local party, _, complete = RTC.GetPlayerList()
+        if not complete then
+            print(RTC.MSGPREFIX .. "The full roster is unavailable.")
+            return
+        end
 		local names=""
 		for i,p in ipairs(party) do 
 			if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
@@ -1450,7 +1355,7 @@ function RTC.RollAnnounce (numbers)
 		if winNum==0 then
 			for i, roll in pairs(RTC.rollArray) do		
 				if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-				  (roll.Roll == 0 or ( roll.Low==1 and roll.High==50)) then
+				  (roll.Roll > 0 and roll.Low==1 and roll.High==50) then
 			
 					if roll.Roll==max then
 						winNum=winNum+1
@@ -1475,7 +1380,7 @@ function RTC.RollAnnounce (numbers)
 		for i, roll in pairs(RTC.rollArray) do
 		
 			if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-			  (RTC.DB.AnnounceRejectOutBounds==false or (roll.Low==1 and roll.High==100)) then
+			  roll.Roll > 0 and (RTC.DB.AnnounceRejectOutBounds==false or (roll.Low==1 and roll.High==100)) then
 		
 				if roll.Roll==max then
 					winNum=winNum+1
@@ -1497,7 +1402,7 @@ function RTC.RollAnnounce (numbers)
 		msg=RTC.MSGPREFIX .. addPrefix .. string.format(L["MsgAnnounce"] ,winName,max) 
 	elseif winNum>1 then
 		msg=RTC.MSGPREFIX .. addPrefix .. string.format(L["MsgAnnounceTie"] ,winName,max) 
-	elseif RTC.Countdown then
+	elseif RTC.Countdown or #RTC.rollArray > 0 then
 		msg=RTC.MSGPREFIX .. L["MsgForcedAnnounce"]
 	end
 	
@@ -1545,31 +1450,29 @@ function RTC.AddLoot (name,lootitem)
 		["class"]=class,
 		["timestamp"]=t,
 		}
-	--RTC.DB.DEBUGHELP_ITEM=lootitem
-	
-	loot.itemName, loot.itemLink, loot.itemRarity, loot.itemLevel, _, _,
-		_, _, _, loot.itemIcon, loot.itemSellPrice,loot.itemType =C_Item.GetItemInfo(string.match(lootitem,"|H(.+)%["))
-	
-	loot.ItemCount=tonumber(string.match(lootitem,"|rx(%d+)") or 1)
-
-	
-	if RTC.DB.LootTracker.Rarity[loot.itemRarity] or 
-			RTC.DB.LootTracker.ItemType[loot.itemType] or
-				RTC.whitelist[string.match(loot.itemLink,"item:(.-):") or 0] then
-		
-		while #RollTrackerForeverLoot>=RTC.DB.LootTracker.NbLoots do
-			tremove(RollTrackerForeverLoot,1)
-		end
-		
-		tinsert(RollTrackerForeverLoot,loot)	
-		RTC.CSVList_AddItem(loot)
-		RTC.LootList_AddItem(loot)
-		RTC.UpdateLootList()		
-	end
-	
-	
-	
-	
+    local link = lootitem:match("(|Hitem:%d+.-|h.-|h)")
+    if not link then return end
+    local itemID = link:match("item:(%d+)")
+    loot.ItemCount = tonumber(lootitem:match("|rx(%d+)")) or 1
+    local history = RollTrackerForeverLoot
+    local function record()
+        local settings = RTC.DB.LootTracker
+        if not settings.Enable or history ~= RollTrackerForeverLoot then return end
+        local title, fullLink, rarity, level, _, _, _, _, _, icon, price, classID = C_Item.GetItemInfo(link)
+        if not fullLink then return end
+        if not (settings.Rarity[rarity] or settings.ItemType[classID] or RTC.whitelist[itemID]) then return end
+        loot.itemName, loot.itemLink, loot.itemRarity, loot.itemLevel = title, fullLink, rarity, level
+        loot.itemIcon, loot.itemSellPrice, loot.itemType = icon, price, classID
+        local limit = math.max(1, tonumber(settings.NbLoots) or RTC.LOOTTRACKER_MAXLINES)
+        while #history >= limit do table.remove(history, 1) end
+        table.insert(history, loot)
+        RTC.CSVList_AddItem(loot)
+        RTC.LootList_AddItem(loot)
+        RTC.UpdateLootList()
+    end
+    -- The loot message can arrive before item data is cached.
+    local item = Item:CreateFromItemLink(link)
+    if not item:IsItemEmpty() then item:ContinueOnItemLoad(record) end
 end
 
 function RTC.ClearLoot(doMsg)
@@ -1621,7 +1524,7 @@ function RTC.LootList_AddItem (loot,frame)
 	local Text
 	
 	if frame==nil then 
-		local name="|Hplayer:"..loot.name.."|h"..iconClass..colorName.. loot.name.."|r|h"
+		local name="|Hplayer:"..loot.name.."|h"..iconClass..colorName.. loot.name..RTC.NoteMarker(loot.name).."|r|h"
 	
 		if RTC.DB.LootTracker.ShortMessage then
 			Text=name.." "..icon..loot.itemLink..stack

@@ -155,26 +155,6 @@ end
 
 -- misc tools
 
-function Tool.GuildNameToIndex(name, searchOffline)
-	name = string.lower(name)
-	for i = 1,GetNumGuildMembers(searchOffline) do
-		if string.lower( string.match((GetGuildRosterInfo(i)),"(.-)-")) == name then
-			return i
-		end
-	end
-end
-
-function Tool.RunSlashCmd(cmd)
-    if Tool._EditBox==nil then 
-		Tool._EditBox = CreateFrame("EditBox", "GPILIB_myEditBox_"..TOCNAME, UIParent)
-		Tool._EditBox.chatFrame = Tool._EditBox:GetParent();
-		ChatEdit_OnLoad(Tool._EditBox);
-		Tool._EditBox:Hide()
-	end
-	Tool._EditBox:SetText(cmd) 
-	ChatEdit_SendText(Tool._EditBox)  
-end 
-
 function Tool.RGBtoEscape(r, g, b,a)
 	if type(r)=="table" then
 		a=r.a

@@ -4,11 +4,15 @@ Help one raid leader distribute loot from a single window. Raiders should only n
 
 ## 0.2.0 · Stabilize Forever support
 
+- [x] Simulate party messages through roll selection, undo, winner announcement and loot CSV export.
+
 - [x] Import Classic 2.21 and isolate Forever settings and loot.
 - [x] Patch item classes, tabs, tooltip restrictions, XML anchors, scrolling and resizing through 0.1.6.
 - [ ] Run the [smoke test](README.md#smoke-test) on Forever. Check each tab, resize edge, scroll wheel, player tooltip and note editor. Record the client build and failures.
 - [ ] Verify rolls, passes, duplicate handling, undo, winner announcements and CSV in a group with only the leader running the addon.
-- [ ] Add version and diagnostic commands, remove obsolete API calls and keep regression tests for reproduced bugs.
+- [x] Add version and diagnostic commands, guard restricted chat and test all-pass rounds in both roll modes.
+- [x] Replace the legacy note editor, group loot controls and color picker. Remove unused chat helpers and guard restricted rosters and uncached loot.
+- [ ] Verify notes, group loot, color and opacity changes, item clicks and guild ranks in the live client.
 
 ## 0.3.0 · One-window interface
 
