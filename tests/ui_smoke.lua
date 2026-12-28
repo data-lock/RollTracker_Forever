@@ -48,12 +48,29 @@ for _, index in ipairs({2, 3, 1}) do
 end
 
 function GetCursorInfo() return nil end
-RTC.Tool.EnableSize(main)
+local started, saved = 0, 0
+function main:StartSizing(edge, fromMouse)
+    assert(fromMouse == true)
+    self.edge = edge
+    started = started + 1
+end
+function main:StopMovingOrSizing() self.edge = nil end
+RTC.Tool.EnableSize(main, 8, nil, function(frame)
+    assert(frame == main and not frame.edge)
+    saved = saved + 1
+end)
 local cursor = upvalue(RTC.Tool.EnableSize, "ResizeCursor")
 assert(#handles == 8)
 for _, handle in ipairs(handles) do
+    handle:OnMouseDown("RightButton")
+    assert(not main.edge)
+    handle:OnMouseDown("LeftButton")
+    assert(main.edge == handle.GPI_SIZETYPE)
+    handle:OnMouseUp("LeftButton")
     handle:OnEnter()
     assert(cursor.shown and cursor.Texture.angle == math.rad(handle.GPI_Rotation))
     handle:OnLeave()
     assert(not cursor.shown)
 end
+
+assert(started == 8 and saved == 8)
