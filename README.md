@@ -1,10 +1,16 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.3 is awaiting in-game testing.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.2.0-dev.4 is awaiting in-game testing.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
 Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable RollTracker Classic because the two share commands and some frame names. Restart WoW after first installation.
+
+## Group loot history
+
+Use the Loot Rolls button or Shift-click the minimap icon to toggle Blizzard's group loot window. In Settings, enable automatic opening and choose whether to close it after the last result. A window you opened yourself stays open.
+
+On Forever, `/rtf clear lootrolls` dismisses this window. Blizzard retains the encounter history. The separate `/rtf clear loot` command clears the addon's own loot list.
 
 ## Player notes
 
@@ -21,7 +27,7 @@ Click a name in Rolls, the waiting list or Loot to edit a private note for that 
 2. Open /rtf (also /rtc), run /roll and compare the displayed player and result with chat.
 3. Run /rtf clear rolls and confirm the list clears.
 4. Open /rtf config, change a setting, close Settings and /reload to check persistence.
-5. Test group rolls, loot tracking and CSV export in a party. Legacy Blizzard loot history controls require the corresponding client UI.
+5. Test group rolls, loot tracking and CSV export in a party. Check the Loot Rolls button and Shift-click shortcut. Verify the close delay after multiple drops, then repeat with the window already open.
 6. With a party member, clear the list and have everyone type pass. Announce in both normal and Need/Greed modes. Expect “No rolls” in each round. Repeat with one real roll and confirm that player wins.
 
 Settings and loot use RollTrackerForeverDB and RollTrackerForeverLoot. Classic data is left untouched. The original readme files describe the upstream release.

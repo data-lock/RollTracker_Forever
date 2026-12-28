@@ -263,6 +263,7 @@ function RTC.DiagnosticsText()
     return table.concat({
         versionText(), "",
         "Session",
+        "Group loot window  " .. RTC.LootHistoryStatus(),
         "Roll entries  " .. #RTC.rollArray,
         "Loot records  " .. #RollTrackerForeverLoot,
         "Restricted chat events skipped since reload  " .. skippedChat, "",
@@ -292,51 +293,6 @@ function RTC.AllowInInstance()
 		instanceType="party"
 	end
 	return RTC.DB["NotfiyIn"..instanceType]
-end
-
--- LootHistory
-local function MyLootHistoryFrame_FullUpdate(self)
-	local numItems = C_LootHistory.GetNumItems()	
-	for i=1,numItems do
-		if self.itemFrames[i] and self.itemFrames[i].rollID and RTC.LootHistoryCleardRollID[self.itemFrames[i].rollID]  then
-			self.itemFrames[i]:Hide()
-		end
-	end
-end
-
-function RTC.LootHistoryClear()
-    if not (LootHistoryFrame and LootHistoryFrame.itemFrames and LootHistoryFrame_FullUpdate and C_LootHistory and C_LootHistory.GetNumItems) then return end
-	if RTC.LootHistroyFrameHooked==nil then
-		RTC.LootHistroyFrameHooked=true
-		hooksecurefunc("LootHistoryFrame_FullUpdate",MyLootHistoryFrame_FullUpdate)
-	end
-	
-	local numItems = C_LootHistory.GetNumItems()
-	
-	for i=1,numItems do
-		if LootHistoryFrame.itemFrames[i] then 
-			RTC.LootHistoryCleardRollID[LootHistoryFrame.itemFrames[i].rollID]=true			
-		end
-	end
-		
-	LootHistoryFrame_FullUpdate(LootHistoryFrame)
-end
-
-function RTC.LootHistoryShow(rollID)
-    if not (LootHistoryFrame and ToggleLootHistoryFrame and LootHistoryFrame_FullUpdate and LootHistoryFrame.expandedRolls) then return end
-	if not LootHistoryFrame:IsShown() or rollID==nil then
-		ToggleLootHistoryFrame()
-	end
-	if rollID then 
-		LootHistoryFrame.expandedRolls[rollID] = true
-		LootHistoryFrame_FullUpdate(LootHistoryFrame)
-	end	
-end
-
-function RTC.LootHistoryHide()
-	RTC.LootHistoryCountHandle=0
-	wipe(RTC.LootHistoryHandle)
-	if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
 end
 
 -- GUI
@@ -856,10 +812,7 @@ function RTC.Init ()
 	RTC.rollUndoNames = {}
 	RTC.lootUndo={}
 	
-	RTC.LootHistoryCloseTimer=0	
-	RTC.LootHistoryCountHandle=0
-	RTC.LootHistoryHandle={}
-	RTC.LootHistoryCleardRollID={}
+
 	
 	-- using strings from GlobalStrings.lua
 	RTC.PatternRoll = RTC.Tool.CreatePattern(RANDOM_ROLL_RESULT)
@@ -928,7 +881,7 @@ function RTC.Init ()
 		{"clear","",{
 				{"rolls",L["SlashClearRolls"],RTC.ClearRolls,true},
 				{"loot",L["SlashClearLoot"],RTC.ClearLoot,true},
-				{"lootrolls",L["SlashClearLootRolls"],RTC.LootHistoryClear},
+				{"lootrolls","Dismiss the group loot window (keeps history)",RTC.LootHistoryClear},
 				{"notes",L["SlashClearNotes"],RTC.notes_clear},
 			},
 		},
@@ -992,7 +945,7 @@ function RTC.Init ()
 		
 	RTC.Tool.OnUpdate(RTC.Timers)
 	
-	if LootHistoryFrame then hooksecurefunc(LootHistoryFrame, "Hide", RTC.LootHistoryHide) end
+
 	
 	
 	registerNoteTooltip()
@@ -1005,14 +958,7 @@ end
 
 local lastCountDown
 function RTC.Timers()
-	if RTC.LootHistoryCloseTimer>0 and RTC.LootHistoryCloseTimer<time() and RTC.LootHistoryCountHandle<=0 then
-		if RTC.DB.AutoCloseLootRolls then
-			if LootHistoryFrame_CollapseAll then LootHistoryFrame_CollapseAll(LootHistoryFrame) end
-			if LootHistoryFrame then LootHistoryFrame:Hide() end
-		end
-		RTC.LootHistoryCloseTimer=0
-		RTC.LootHistoryCountHandle=0
-	end
+	RTC.UpdateLootHistoryTimer()
 
 	if RTC.Countdown ~=nil then
 		local sec=math.floor(RTC.Countdown-GetTime()+0.999)
@@ -1057,30 +1003,6 @@ local function Event_ADDON_LOADED(arg1)
 		RTC.Init()
 	end
 	RTC.Tool.AddDataBrocker(RTC.IconDice, RTC.MenuButtonClick, RTC.MenuToolTip)
-end
-
-local function Event_START_LOOT_ROLL(arg1,arg2,arg3)
-	--START_LOOT_ROLL: rollID, rollTime, lootHandle
-	if RTC.DB.AutoLootRolls then
-		RTC.LootHistoryShow(arg1)
-	end
-	if not arg3 then return end
-	RTC.LootHistoryHandle[arg3]=true
-	RTC.LootHistoryCountHandle=RTC.LootHistoryCountHandle+1
-	RTC.LootHistoryCloseTimer=0	
-end
-
-local function Event_LOOT_ROLLS_COMPLETE(arg1)
-	--LOOT_ROLLS_COMPLETE: lootHandle
-	if RTC.LootHistoryHandle[arg1]==true then
-		RTC.LootHistoryHandle[arg1]=nil
-		RTC.LootHistoryCountHandle=RTC.LootHistoryCountHandle-1
-		if RTC.LootHistoryCountHandle<=0 then
-			RTC.LootHistoryCountHandle=0 
-			wipe(RTC.LootHistoryHandle)
-			RTC.LootHistoryCloseTimer=time()+(RTC.DB.AutoCloseDelay or 5)				
-		end	
-	end
 end
 
 local function Event_CHAT_MSG_LOOT (arg1)	
@@ -1151,8 +1073,7 @@ function RTC.OnLoad()
     RollTrackerForeverMainWindow:SetResizeBounds(194,170)
 	
 	RTC.Tool.RegisterEvent("ADDON_LOADED",Event_ADDON_LOADED)
-	RTC.Tool.RegisterEvent("START_LOOT_ROLL",Event_START_LOOT_ROLL)
-	RTC.Tool.RegisterEvent("LOOT_ROLLS_COMPLETE",Event_LOOT_ROLLS_COMPLETE)
+	RTC.RegisterLootHistory()
 	
 	RTC.Tool.RegisterEvent("CHAT_MSG_LOOT",Event_CHAT_MSG_LOOT)
 	RTC.Tool.RegisterEvent("CHAT_MSG_SYSTEM",Event_CHAT_MSG_SYSTEM)
