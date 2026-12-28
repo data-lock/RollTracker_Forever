@@ -59,6 +59,7 @@ buttons[2]:OnClick()
 buttons[3]:OnClick()
 assert(settings and loot)
 RTC.UpdateRollList()
+assert(not timer.shown)
 local summary = RollTrackerForeverFrameStatusText.text
 local plain = summary:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 assert(plain == "2 rolled     1 passed     1 waiting", plain)
@@ -90,9 +91,9 @@ RTC.UpdateRollList()
 RTC.StartCountdown()
 now = 10
 RTC.UpdateRollClock()
-assert(timer.value == 0.5)
+assert(timer.shown and timer.value == 0.5)
 RTC.ClearRolls()
-assert(not RTC.CurrentItem and not RTC.Countdown and timer.value == 0)
+assert(not RTC.CurrentItem and not RTC.Countdown and not timer.shown and timer.value == 0)
 RTC.UndoRolls()
 assert(RTC.CurrentItem == "|Hitem:123:0|h[Boots]|h" and #RTC.rollArray == 2)
 
@@ -122,6 +123,7 @@ assert(hidden == 0 and #RTC.rollArray == 2 and message == "RTC: Bob 4")
 RTC.StartCountdown(1)
 now = now + 2
 RTC.Timers()
+assert(not timer.shown)
 assert(hidden == 0 and #RTC.rollArray == 2 and not RTC.Countdown)
 for i = 1, 2 do
     RTC.BtnClearRolls()
