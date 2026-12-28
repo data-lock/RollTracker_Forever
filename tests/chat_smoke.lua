@@ -25,10 +25,11 @@ assert(received[1] == "Ada/81/1/100" and received[2] == "Bob/0/1/100")
 function GetBuildInfo() return "1.60.1", "71619", "", 16001 end
 function GetLocale() return "enUS" end
 function print(text) table.insert(output, text) end
-RTC.PrintDiagnostics()
+RTC.PrintVersion()
 assert(output[1]:find("71619") and output[1]:find("16001"))
-assert(output[2]:find("skipped since reload 4"))
-assert(output[3]:find("Ignore duplicates true"))
+local report = RTC.DiagnosticsText()
+assert(report:find("skipped since reload  4"))
+assert(report:find("Ignore duplicates  On"))
 function IsInGroup() return true end
 function IsInRaid() return false end
 local sent
