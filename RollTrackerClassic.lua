@@ -238,10 +238,35 @@ function RTC.GetAutoChannel ()
 	return channel
 end
 
+local skippedChat = 0
+
+local function readableChat(text)
+    if issecretvalue and issecretvalue(text) then
+        skippedChat = skippedChat + 1
+        return false
+    end
+    return type(text) == "string"
+end
+
+function RTC.PrintVersion()
+    local version, build, _, interface = GetBuildInfo()
+    print(("%s %s | WoW %s (%s) | Interface %s | %s"):format(
+        RTC.Title, RTC.Version, version, build, interface, GetLocale()))
+end
+
+function RTC.PrintDiagnostics()
+    RTC.PrintVersion()
+    print(("Roll entries %d | Loot records %d | Restricted chat events skipped since reload %d"):format(
+        #RTC.rollArray, #RollTrackerForeverLoot, skippedChat))
+    print(("Need/Greed %s | Ignore duplicates %s | Loot tracking %s"):format(
+        tostring(RTC.DB.NeedAndGreed), tostring(RTC.DB.IgnoreDouble), tostring(RTC.DB.LootTracker.Enable)))
+end
+
 function RTC.AddChat(msg)
 	if msg~=nil and msg~="" then
 		if IsInGroup() or IsInRaid() then
-			SendChatMessage(msg , RTC.GetAutoChannel())
+			local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+            if send then send(msg, RTC.GetAutoChannel()) end
 		else
 			DEFAULT_CHAT_FRAME:AddMessage(msg,RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
@@ -952,7 +977,9 @@ function RTC.Init ()
 		{"reset",L["SlashReset"],RTC.ResetWindow},
 		{{"config","setup","options"},L["SlashConfig"],RTC.Options.Open,1},
 		{"about",L["SlashAbout"],RTC.Options.Open,4},
-		{"debug","",{
+		{"version","Show addon and client versions",RTC.PrintVersion},
+        {{"diagnostics","diag"},"Show local session and tracking details",RTC.PrintDiagnostics},
+        {"debug","",{
 				{"%","",RTC.AddRoll}
 			},
 		},
@@ -1088,7 +1115,8 @@ end
 
 local function Event_CHAT_MSG_LOOT (arg1)	
 	-- %s receives loot : %s|Hitem :%d :%d :%d :%d|h[%s]|h%s. 
-	name, item =string.match(arg1, RTC.PatternLoot)
+	if not readableChat(arg1) then return end
+    local name, item = string.match(arg1, RTC.PatternLoot)
 	if not name or not item then
 		name=GetUnitName("player")
 		item=string.match(arg1, RTC.PatternLootOwn)
@@ -1105,6 +1133,7 @@ local function Event_CHAT_MSG_LOOT (arg1)
 end
 
 local function Event_CHAT_MSG_SYSTEM (arg1)
+    if not readableChat(arg1) then return end
 	for name, roll, low, high in string.gmatch(arg1, RTC.PatternRoll) do
 		--print(".."..name.." "..roll.." "..low.." "..high)		
 		RTC.AddRoll(name,roll,low,high)		
@@ -1113,6 +1142,7 @@ local function Event_CHAT_MSG_SYSTEM (arg1)
 end
 
 local function Event_Generic_CHAT_MSG(msg,name)
+    if not readableChat(msg) or not readableChat(name) then return end
 	local dopass=false
 	if RTC.PassTags[msg] then
 		dopass=true		
@@ -1450,7 +1480,7 @@ function RTC.RollAnnounce (numbers)
 		if winNum==0 then
 			for i, roll in pairs(RTC.rollArray) do		
 				if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-				  (roll.Roll == 0 or ( roll.Low==1 and roll.High==50)) then
+				  (roll.Roll > 0 and roll.Low==1 and roll.High==50) then
 			
 					if roll.Roll==max then
 						winNum=winNum+1
@@ -1475,7 +1505,7 @@ function RTC.RollAnnounce (numbers)
 		for i, roll in pairs(RTC.rollArray) do
 		
 			if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-			  (RTC.DB.AnnounceRejectOutBounds==false or (roll.Low==1 and roll.High==100)) then
+			  roll.Roll > 0 and (RTC.DB.AnnounceRejectOutBounds==false or (roll.Low==1 and roll.High==100)) then
 		
 				if roll.Roll==max then
 					winNum=winNum+1
@@ -1497,7 +1527,7 @@ function RTC.RollAnnounce (numbers)
 		msg=RTC.MSGPREFIX .. addPrefix .. string.format(L["MsgAnnounce"] ,winName,max) 
 	elseif winNum>1 then
 		msg=RTC.MSGPREFIX .. addPrefix .. string.format(L["MsgAnnounceTie"] ,winName,max) 
-	elseif RTC.Countdown then
+	elseif RTC.Countdown or #RTC.rollArray > 0 then
 		msg=RTC.MSGPREFIX .. L["MsgForcedAnnounce"]
 	end
 	
