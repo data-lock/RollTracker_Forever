@@ -87,6 +87,7 @@ function RTC.InitRollView(enter, leave)
     view.clock = label(header, "GameFontHighlight", "RIGHT")
     view.clock:SetPoint("RIGHT", -9, 2)
     view.bar = CreateFrame("StatusBar", nil, header)
+    view.bar:Hide()
     view.bar:SetPoint("BOTTOMLEFT")
     view.bar:SetPoint("BOTTOMRIGHT")
     view.bar:SetHeight(7)
@@ -109,6 +110,7 @@ end
 function RTC.UpdateRollClock()
     if not view then return end
     local left = RTC.Countdown and math.max(0, RTC.Countdown - GetTime())
+    view.bar:SetShown(left ~= nil and left > 0)
     view.bar:SetValue(left and math.min(1, left / RTC.CountdownDuration) or 0)
     local seconds = left and math.ceil(left)
     if seconds ~= view.seconds then
