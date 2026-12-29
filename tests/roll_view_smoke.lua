@@ -6,6 +6,12 @@ function widget:GetWidth() return 360 end
 function widget:SetHeight(h) self.height=h end
 function widget:SetText(text) self.text=text end
 function widget:SetAtlas(atlas) self.atlas = atlas end
+function widget:IsShown() return self.shown end
+function widget:SetEnabled(value) self.enabled = value end
+function widget:SetTexture(value) self.texture = value end
+function widget:SetAutoFocus() end
+ChatFrameUtil = {}
+function hooksecurefunc() end
 function widget:SetShown(shown) self.shown = shown end
 function widget:SetValue(value) self.value=value end
 function widget:Show() self.shown=true end

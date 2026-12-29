@@ -16,6 +16,8 @@ Help one raid leader distribute loot from a single window. Raiders should only n
 
 ## 0.3.0 · One-window interface
 
+- [x] Add drag-and-drop, focused Shift-click, item link paste, round start and countdown controls.
+- [ ] Verify bag drops, linked items, group announcements and timer controls in-game.
 - [x] Add the Rolls item header, timer, standings, response counts and action buttons.
 - [x] Show class colors, icons, item tooltips, highlighted leaders and reasons for excluded rolls.
 - [x] Save position, scale, background opacity and compact mode.

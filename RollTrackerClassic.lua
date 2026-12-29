@@ -268,7 +268,7 @@ function RTC.ResetWindow()
 	RollTrackerForeverMainWindow:ClearAllPoints()
 	RollTrackerForeverMainWindow:SetPoint("Center", UIParent, "Center", 0, 0)
 	RollTrackerForeverMainWindow:SetWidth(410)
-	RollTrackerForeverMainWindow:SetHeight(355)
+	RollTrackerForeverMainWindow:SetHeight(435)
 	RTC.SaveAnchors()
 	RTC.ShowWindow(1)
 end
@@ -560,7 +560,7 @@ function RTC.OptionsInit()
 	RTC.Options.AddSpace()	
 	RTC.Options.AddText(L["MsgStartCD"])
 	RTC.Options.AddSpace(0.2)
-	RTC.Options.AddEditBox(RTC.DB,"DefaultCD",5,L["EdtDefaultCD"],50,300,true)
+	RTC.DurationInput = RTC.Options.AddEditBox(RTC.DB,"DefaultCD",5,L["EdtDefaultCD"],50,300,true)
 	RTC.Options.AddEditBox(RTC.DB,"CDRefresh",3,L["EdtCDRefresh"],50,300,true)
 	
 	
@@ -846,7 +846,7 @@ function RTC.Init ()
 		RollTrackerForeverMainWindow:ClearAllPoints()
 		RollTrackerForeverMainWindow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
 		RollTrackerForeverMainWindow:SetWidth(math.max(330, w))
-		RollTrackerForeverMainWindow:SetHeight(math.max(240, h))
+		RollTrackerForeverMainWindow:SetHeight(math.max(330, h))
 	end
 	
 	-- Language
@@ -990,6 +990,7 @@ function RTC.StartCountdown(x)
     if not RTC.Countdown or RTC.Countdown < expires then
         RTC.Countdown, RTC.CountdownDuration = expires, duration
         RTC.UpdateRollClock()
+        RTC.RefreshItemControls()
         updateClearLabel()
     end
 end
@@ -997,6 +998,7 @@ end
 function RTC.StopCountdown()
     RTC.Countdown, RTC.CountdownDuration, lastCountDown = nil, nil, nil
     RTC.UpdateRollClock()
+    RTC.RefreshItemControls()
     updateClearLabel()
 end
 
@@ -1067,7 +1069,7 @@ local function Event_Generic_CHAT_MSG(msg,name)
 end
 
 function RTC.OnLoad()
-    RollTrackerForeverMainWindow:SetResizeBounds(330,240)
+    RollTrackerForeverMainWindow:SetResizeBounds(330,330)
 	
 	RTC.Tool.RegisterEvent("ADDON_LOADED",Event_ADDON_LOADED)
 	RTC.RegisterLootHistory()

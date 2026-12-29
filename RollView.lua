@@ -97,8 +97,9 @@ function RTC.InitRollView(enter, leave)
     rim:SetAtlas("lootroll-timer-border")
     view.bar:SetStatusBarTexture("Interface/Buttons/WHITE8X8")
     view.bar:SetMinMaxValues(0, 1)
+    local controls = RTC.InitItemControls(panel, header)
     scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -4)
+    scroll:SetPoint("TOPLEFT", controls, "BOTTOMLEFT", 0, -4)
     scroll:SetPoint("BOTTOMRIGHT", RollTrackerForeverFrameClearButton, "TOPRIGHT", -22, 6)
     scroll:HookScript("OnSizeChanged", function(_, width) child:SetWidth(math.max(1, width)) end)
     child:SetWidth(math.max(1, scroll:GetWidth()))
@@ -110,6 +111,13 @@ end
 function RTC.UpdateRollClock()
     if not view then return end
     local left = RTC.Countdown and math.max(0, RTC.Countdown - GetTime())
+    local visible = RTC.CurrentItem ~= nil or left ~= nil
+    local height = visible and (RTC.DB.CompactRolls and 30 or 39) or 1
+    if view.headerHeight ~= height then
+        view.headerHeight = height
+        view.header:SetShown(visible)
+        view.header:SetHeight(height)
+    end
     view.bar:SetShown(left ~= nil and left > 0)
     view.bar:SetValue(left and math.min(1, left / RTC.CountdownDuration) or 0)
     local seconds = left and math.ceil(left)
@@ -154,7 +162,7 @@ function RTC.RenderRolls(rows, winners, counts, players, complete)
     local compact = db.CompactRolls
     local height = compact and 21 or 36
     view.compact:SetText(compact and "Expand" or "Compact")
-    view.header:SetHeight(compact and 30 or 39)
+    RTC.RefreshItemControls()
     local itemID = RTC.CurrentItem and RTC.CurrentItem:match("|Hitem:(%d+)")
     local itemIcon = itemID and C_Item.GetItemIconByID(tonumber(itemID))
     local prefix = itemIcon and ("|T%d:%d|t  "):format(itemIcon, compact and 16 or 24) or ""

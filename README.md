@@ -1,6 +1,6 @@
 # RollTracker Forever
 
-A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.3.0-dev.4 previews the new Rolls view. Live testing is pending.
+A community fork of RollTracker Classic 2.21 for WoW Forever 1.60.1 (16001). Version 0.3.0-dev.5 previews the new Rolls view. Live testing is pending.
 
 See the [development roadmap](ROADMAP.md) for milestones and [contributing guide](CONTRIBUTING.md) for branches and checks.
 
@@ -8,7 +8,11 @@ Install the RollTracker_Forever folder under _forever_/Interface/AddOns. Disable
 
 ## Rolls
 
-Open `/rtf` to see standings. Use `/rtf start [item link]` to announce an item to your group. Hover over the item to inspect it. Right-click Announce or use `/rtf cd 10` to run a countdown that announces the result when it expires.
+Open `/rtf` and drag a bag item onto the card. Alternatively, click the card and Shift-click an item or paste a full in-game item link. Escape cancels editing. Remove clears only the pending selection.
+
+1. Click **Start Roll** to move the previous results to Undo and announce the item and rules. **Open Roll** starts an empty round without an item. You can also use `/rtf start [item link]`.
+2. Select a duration from 5, 10, 15, 20, 30, 45 or 60 seconds. This updates the countdown setting. Use **Countdown** to start the timer. **Stop** cancels it without announcing a result. Right-clicking Announce or using `/rtf cd 10` also starts a timer.
+3. When the timer ends, RollTracker announces the result. Selecting another item does not affect the current round. Start it after the timer ends or remove the selection to use Countdown on the existing round.
 
 Gold rows show the current winner or tied leaders under your announcement rules. Duplicate and invalid rolls that were recorded but excluded appear below eligible rolls. The footer counts distinct players. Hover there for the waiting list by class. A question mark indicates an incomplete roster.
 
