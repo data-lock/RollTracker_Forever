@@ -1,19 +1,162 @@
-name: Validate addon
+name: Build and release addon
 on:
   push:
     branches: [main, develop]
+    tags: ['v*']
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Destination (build only by default)
+        type: choice
+        options: [build, github-draft, curseforge-stage]
+        default: build
+        required: true
+      release_tag:
+        description: Existing stable tag on main, e.g. v0.2.0 (optional for builds)
+        type: string
+        required: false
+
 permissions:
   contents: read
+
 jobs:
   validate:
     name: Addon checks
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      package: ${{ steps.version.outputs.package }}
+      commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select and verify source
+        id: version
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [[ "$TARGET" == github-draft || "$TARGET" == curseforge-stage ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main || -z "$tag" ]]; then
+              echo "::error::Select main and supply an existing stable release tag."
+              exit 1
+            fi
+          fi
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected vX.Y.Z"; exit 1; }
+            commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+            git merge-base --is-ancestor "$commit" origin/main || { echo "::error::Tag is outside main"; exit 1; }
+            git checkout --detach "$commit"
+          fi
+          version=$(sed -n 's/^## Version: //p' RollTracker_Forever.toc | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || { echo "::error::Invalid TOC version"; exit 1; }
+          if [[ -n "$tag" && "$tag" != "v$version" ]]; then
+            echo "::error::Tag and TOC version do not match."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "package=RollTracker_Forever-$version" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v7
       - name: Compile addon and run Lua 5.1 smoke tests
         run: uv run --with lupa python tests/compile_lua.py
       - name: Validate installable ZIP and XML
         run: uv run python tests/package_smoke.py
+      - name: Build installable ZIP and release notes
+        if: github.event_name != 'pull_request'
+        env:
+          PACKAGE: ${{ steps.version.outputs.package }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          mkdir -p dist
+          # ZIP metadata should reflect the commit, not the runner checkout time.
+          git ls-files -z | xargs -0 touch -d "@$(git show -s --format=%ct HEAD)" --
+          python3 tools/package_addon.py "dist/$PACKAGE.zip"
+          unzip -t "dist/$PACKAGE.zip"
+          if [[ -n "$TAG" && -s "releases/$TAG.md" ]]; then
+            cp "releases/$TAG.md" dist/notes.md
+          else
+            printf 'RollTracker Forever %s for WoW Forever.\n\n[Source](https://github.com/%s/tree/%s)\n' "${PACKAGE#RollTracker_Forever-}" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" > dist/notes.md
+          fi
+          (cd dist && sha256sum "$PACKAGE.zip" > SHA256SUMS)
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: ${{ steps.version.outputs.package }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  github:
+    name: Draft GitHub release
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'github-draft' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency: github-${{ needs.validate.outputs.tag }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.validate.outputs.package }}
+      - name: Create unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          PACKAGE: ${{ needs.validate.outputs.package }}
+          COMMIT: ${{ needs.validate.outputs.commit }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          tags=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -Fxq "$TAG" <<< "$tags"; then
+            echo "::error::A draft or release already exists. Review it in Releases."
+            exit 1
+          fi
+          gh release create "$TAG" "$PACKAGE.zip" SHA256SUMS --draft --verify-tag \
+            --title "RollTracker Forever $TAG" --notes-file notes.md
+
+  curseforge:
+    name: Stage file for manual CurseForge release
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'curseforge-stage' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: curseforge
+    concurrency: curseforge-${{ needs.validate.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.validate.outputs.package }}
+      - name: Submit for review and hold for manual release
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION || '1.60.1' }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          PACKAGE: ${{ needs.validate.outputs.package }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          if [[ ! "$CF_PROJECT_ID" =~ ^[1-9][0-9]*$ || -z "$CF_API_TOKEN" ]]; then
+            echo "::error::Set CF_PROJECT_ID and CF_API_TOKEN in the curseforge environment."
+            exit 1
+          fi
+          metadata=$(jq -n --rawfile notes notes.md --arg version "$CF_GAME_VERSION" --arg tag "$TAG" \
+            '{changelog:$notes, changelogType:"markdown", displayName:("RollTracker Forever " + $tag),
+              gameVersionNames:[$version], releaseType:"release", isMarkedForManualRelease:true}')
+          curl --fail-with-body --silent --show-error \
+            --header "X-Api-Token: $CF_API_TOKEN" --form-string "metadata=$metadata" \
+            --form "file=@$PACKAGE.zip" "https://www.curseforge.com/api/projects/$CF_PROJECT_ID/upload-file"
