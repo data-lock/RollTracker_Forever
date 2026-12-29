@@ -20,3 +20,5 @@ uv run python tests/package_smoke.py
 The first command compiles TOC Lua files in order and runs every `tests/*_smoke.lua` in a fresh Lua 5.1 runtime with `tests/wow.lua` stubs. The second builds a temporary ZIP and checks its contents and XML. Both run in GitHub Actions. The simulated APIs cannot verify client rendering, combat restrictions or live chat delivery.
 
 To build an installable archive, run `uv run python tools/package_addon.py RollTracker_Forever.zip` with a new output filename.
+
+See the [release guide](RELEASE.md) for automatic builds, tagged versions and optional distribution.
