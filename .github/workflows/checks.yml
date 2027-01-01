@@ -26,6 +26,7 @@ jobs:
     name: Addon checks
     runs-on: ubuntu-24.04
     outputs:
+      publish: ${{ steps.version.outputs.publish }}
       tag: ${{ steps.version.outputs.tag }}
       package: ${{ steps.version.outputs.package }}
       commit: ${{ steps.version.outputs.commit }}
@@ -39,6 +40,7 @@ jobs:
         env:
           REQUESTED_TAG: ${{ inputs.release_tag }}
           TARGET: ${{ inputs.target }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
           tag="$REQUESTED_TAG"
@@ -62,6 +64,20 @@ jobs:
           if [[ -n "$tag" && "$tag" != "v$version" ]]; then
             echo "::error::Tag and TOC version do not match."
             exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main || "$GITHUB_BASE_REF" == main ]]; then
+            previous=$(git show "$BASE:RollTracker_Forever.toc" | sed -n 's/^## Version: //p' | tr -d '\r')
+            if [[ "$version" != "$previous" && "$version" != *-* ]]; then
+              tag="v$version"
+              test -s "releases/$tag.md" || { echo "::error::Missing release notes for $tag"; exit 1; }
+              if git rev-parse --verify --quiet "refs/tags/$tag"; then
+                echo "::error::Choose a new version. $tag already exists."
+                exit 1
+              fi
+              if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+                echo "publish=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -99,9 +115,9 @@ jobs:
           compression-level: 0
 
   github:
-    name: Draft GitHub release
+    name: Create GitHub release
     needs: validate
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'github-draft' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (needs.validate.outputs.publish == 'true' || inputs.target == 'github-draft')
     runs-on: ubuntu-24.04
     concurrency: github-${{ needs.validate.outputs.tag }}
     permissions:
@@ -110,8 +126,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ needs.validate.outputs.package }}
-      - name: Create unpublished draft
+      - name: Release checked build or create requested draft
         env:
+          PUBLISH: ${{ needs.validate.outputs.publish }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.validate.outputs.tag }}
@@ -120,19 +137,27 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum -c SHA256SUMS
-          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          args=(--draft --verify-tag)
+          if [[ "$PUBLISH" == true ]]; then
+            args=(--target "$COMMIT")
+          else
+            test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          fi
           tags=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
           if grep -Fxq "$TAG" <<< "$tags"; then
             echo "::error::A draft or release already exists. Review it in Releases."
             exit 1
           fi
-          gh release create "$TAG" "$PACKAGE.zip" SHA256SUMS --draft --verify-tag \
+          gh release create "$TAG" "$PACKAGE.zip" SHA256SUMS "${args[@]}" \
             --title "RollTracker Forever $TAG" --notes-file notes.md
 
   curseforge:
-    name: Stage file for manual CurseForge release
-    needs: validate
-    if: github.event_name == 'workflow_dispatch' && inputs.target == 'curseforge-stage' && github.ref == 'refs/heads/main'
+    name: Submit to CurseForge
+    needs: [validate, github]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.validate.result == 'success' &&
+          ((needs.validate.outputs.publish == 'true' && needs.github.result == 'success') ||
+           inputs.target == 'curseforge-stage') }}
     runs-on: ubuntu-24.04
     environment: curseforge
     concurrency: curseforge-${{ needs.validate.outputs.tag }}
@@ -140,8 +165,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ needs.validate.outputs.package }}
-      - name: Submit for review and hold for manual release
+      - name: Submit for review
         env:
+          MANUAL: ${{ inputs.target == 'curseforge-stage' }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION || '1.60.1' }}
@@ -154,9 +180,9 @@ jobs:
             echo "::error::Set CF_PROJECT_ID and CF_API_TOKEN in the curseforge environment."
             exit 1
           fi
-          metadata=$(jq -n --rawfile notes notes.md --arg version "$CF_GAME_VERSION" --arg tag "$TAG" \
+          metadata=$(jq -n --argjson manual "$MANUAL" --rawfile notes notes.md --arg version "$CF_GAME_VERSION" --arg tag "$TAG" \
             '{changelog:$notes, changelogType:"markdown", displayName:("RollTracker Forever " + $tag),
-              gameVersionNames:[$version], releaseType:"release", isMarkedForManualRelease:true}')
+              gameVersionNames:[$version], releaseType:"release", isMarkedForManualRelease:$manual}')
           curl --fail-with-body --silent --show-error \
             --header "X-Api-Token: $CF_API_TOKEN" --form-string "metadata=$metadata" \
             --form "file=@$PACKAGE.zip" "https://www.curseforge.com/api/projects/$CF_PROJECT_ID/upload-file"
