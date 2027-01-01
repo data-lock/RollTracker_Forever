@@ -302,12 +302,17 @@ end
 
 local ResizeCursor
 local SizingStop=function(self,button)
+    if button ~= "LeftButton" or not self.sizing then return end
+    self.sizing = nil
 	self:GetParent():StopMovingOrSizing()
 	if self.GPI_DoStop then self.GPI_DoStop(self:GetParent()) end
 end
 
 local SizingStart=function(self,button)
-	self:GetParent():StartSizing(self.GPI_SIZETYPE)
+	if button ~= "LeftButton" then return end
+    -- Start at the grab position, even several pixels inside the edge.
+    self:GetParent():StartSizing(self.GPI_SIZETYPE, true)
+    self.sizing = true
 	if self.GPI_DoStart then self.GPI_DoStart(self:GetParent()) end
 end
 
@@ -373,7 +378,7 @@ function Tool.EnableSize(frame,border,OnStart,OnStop)
 	CreateSizeBorder(frame,"RIGHT","TOPRIGHT",-border,-border, "BOTTOMRIGHT", 0, border,"Interface\\CURSOR\\UI-Cursor-SizeRight",45,OnStart,OnStop)
 	
 	CreateSizeBorder(frame,"TOPLEFT","TOPLEFT", 0,0, "TOPLEFT", border, -border,"Interface\\CURSOR\\UI-Cursor-SizeRight",0,OnStart,OnStop)
-	CreateSizeBorder(frame,"BOTTOMLEFT","BOTTOMLEFT", 0,0, "BOTTOMLEFT", border, border, "Interface\\CURSOR\\UI-Cursor-SizeLeft",0,OnStart,OnStop)
+	CreateSizeBorder(frame,"BOTTOMLEFT","BOTTOMLEFT", 0,border, "BOTTOMLEFT", border, 0, "Interface\\CURSOR\\UI-Cursor-SizeLeft",0,OnStart,OnStop)
 	CreateSizeBorder(frame,"TOPRIGHT","TOPRIGHT", 0,0, "TOPRIGHT", -border, -border, "Interface\\CURSOR\\UI-Cursor-SizeLeft",0,OnStart,OnStop)
 	CreateSizeBorder(frame,"BOTTOMRIGHT","BOTTOMRIGHT", 0,0, "BOTTOMRIGHT", -border, border, "Interface\\CURSOR\\UI-Cursor-SizeRight",0,OnStart,OnStop)
 	
@@ -711,26 +716,8 @@ local CopyPastFrame
 local CopyPastSavedText
 local CopyPastText
 local function CreateCopyPast()
-	local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    frame:SetFrameStrata("DIALOG")
-	frame:SetBackdrop({
-        bgFile = "Interface/DialogFrame/UI-DialogBox-Background",
-        tile = true,
-        edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-        edgeSize = 32,
-        insets = {
-            left = 11,
-            right = 12,
-            top = 12,
-            bottom = 11,
-        },
-    })
-	frame:SetSize(700, 450)
-	frame:SetPoint("CENTER")
-	frame:EnableMouse(true)
-    frame:EnableKeyboard(true)
-	frame:SetMovable(true)
-	frame:SetResizable(true)
+    local frame = Addon.CreateWindow("RollTrackerForeverExport", "RollTracker Forever - Export", 700, 450)
+    frame:SetResizable(true)
 	frame:SetResizeBounds(200,200)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetScript("OnDragStart",function()
@@ -765,7 +752,7 @@ local function CreateCopyPast()
 	local scrollFrame = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scrollFrame:SetSize(10, 10)
 	scrollFrame:ClearAllPoints()
-	scrollFrame:SetPoint("TOPLEFT",frame,"TOPLEFT", 20, -20)
+	scrollFrame:SetPoint("TOPLEFT",frame,"TOPLEFT", 20, -38)
 	scrollFrame:SetPoint("RIGHT", -40, 0)
 	scrollFrame:SetPoint("BOTTOM",button,"TOP",0,10)
     

@@ -267,8 +267,8 @@ end
 function RTC.ResetWindow()
 	RollTrackerForeverMainWindow:ClearAllPoints()
 	RollTrackerForeverMainWindow:SetPoint("Center", UIParent, "Center", 0, 0)
-	RollTrackerForeverMainWindow:SetWidth(200)
-	RollTrackerForeverMainWindow:SetHeight(200)
+	RollTrackerForeverMainWindow:SetWidth(410)
+	RollTrackerForeverMainWindow:SetHeight(435)
 	RTC.SaveAnchors()
 	RTC.ShowWindow(1)
 end
@@ -304,6 +304,7 @@ function RTC.MenuToolTip(self)
 end	
 
 function RTC.ResizeButtons()
+    if not RTC.DB then return end
 	local w = RollTrackerForeverFrameHelperButton:GetWidth()
 	if RTC.DB.NeedAndGreed then
 		RollTrackerForeverFrameRollButton:SetWidth(w/3)
@@ -315,7 +316,7 @@ function RTC.ResizeButtons()
 		RollTrackerForeverFrameGreedButton:Hide()
 	end
 	
-	if RTC.DB.ShowNotRolled then
+	if RTC.DB.ShowNotRolled and IsInGroup() then
 		RollTrackerForeverFrameAnnounceButton:SetWidth(w/3)
 		RollTrackerForeverFrameClearButton:SetWidth(w/3)
 		RollTrackerForeverFrameNotRolledButton:Show()
@@ -346,20 +347,33 @@ function RTC.BtnPass()
 	RTC.AddChat(L.pass)
 end
 
+local function hasRound()
+    return #RTC.rollArray > 0 or RTC.CurrentItem or RTC.Countdown
+end
+
+local function updateClearLabel()
+    if not RTC.RollViewReady then return end
+    local undo = not hasRound() and (#RTC.rollUndoArray > 0 or RTC.UndoItem)
+    RollTrackerForeverFrameClearButton:SetText(undo and L.BtnUndo or L.BtnClear)
+end
+
 function RTC.BtnClearRolls()
-	if #RTC.rollArray>0 then 
+    if hasRound() then
 		RTC.ClearRolls()
 		if RTC.DB.CloseOnClear then
 			RTC.HideWindow()
 		end
-	elseif #RTC.rollUndoArray>0 then
+	elseif #RTC.rollUndoArray>0 or RTC.UndoItem then
 		RTC.UndoRolls()
 	end
 end
 
-function RTC.BtnAnnounce(button)
-	
-	RTC.RollAnnounce()
+function RTC.BtnAnnounce()
+    if #RTC.rollArray == 0 and not RTC.Countdown then
+        print(RTC.MSGPREFIX .. L.MsgForcedAnnounce)
+        return
+    end
+    RTC.RollAnnounce()
 	if RTC.DB.ClearOnAnnounce then
 		RTC.ClearRolls()
 	end
@@ -407,12 +421,13 @@ function RTC.ShowWindow(id)
 			local child=RollTrackerForeverMainWindow.Tabs[i].content
 			child:SetParent(RollTrackerForeverMainWindow)
 			child:ClearAllPoints()
-			child:SetPoint("TOPLEFT",8,-30)
+			child:SetPoint("TOPLEFT",8,-57)
 			child:SetPoint("BOTTOMRIGHT",-8,8)			
 		end
 	end
 
 	RollTrackerForeverMainWindow:Show()
+    RTC.ResizeButtons()
 	RTC.UpdateRollList()
 	RTC.UpdateLootList()
 	RTC.Tool.SelectTab(RollTrackerForeverMainWindow,id)
@@ -424,6 +439,11 @@ end
 	
 -- Options Panel
 function RTC.OptionsUpdate()
+    local db = RTC.DB
+    db.RollScale = math.max(70, math.min(150, tonumber(db.RollScale) or 100))
+    db.RollOpacity = math.max(40, math.min(100, tonumber(db.RollOpacity) or 96))
+    RollTrackerForeverMainWindow:SetScale(db.RollScale / 100)
+    RollTrackerForeverMainWindow.Bg:SetAlpha(db.RollOpacity / 100)
 	RTC.LootListInit()
 	RTC.CSVListInit()
 	RTC.UpdateRollList()
@@ -486,6 +506,7 @@ function RTC.OptionsInit()
 		function()--doDefault
 			RTC.Options.DoDefault() 
 			RTC.DB.Minimap.position=50
+            RTC.DB.CompactRolls = false
 			RTC.ResetWindow()
 			
 			RTC.MinimapButton.UpdatePosition()
@@ -501,7 +522,10 @@ function RTC.OptionsInit()
 	--RTC.Options.AddCategory( L["HeaderSettings"] ) 
 	--RTC.Options.Indent()
 	
-	RTC.Options.AddCheckBox(RTC.DB.Minimap,"visible",true,L["Cboxshowminimapbutton"])
+	RTC.Options.AddEditBox(RTC.DB, "RollScale", 100, "Window scale (70-150%)", 50, 260, true)
+    RTC.Options.AddEditBox(RTC.DB, "RollOpacity", 96, "Background opacity (40-100%)", 50, 260, true)
+    RTC.Options.AddSpace()
+    RTC.Options.AddCheckBox(RTC.DB.Minimap,"visible",true,L["Cboxshowminimapbutton"])
 	RTC.Options.AddCheckBox(RTC.DB.Minimap,"lock",false,L["CboxLockMinimapButton"])
 	RTC.Options.AddCheckBox(RTC.DB.Minimap,"lockDistance",false,L["CboxLockMinimapButtonDistance"])
 	RTC.Options.AddSpace()
@@ -512,9 +536,9 @@ function RTC.OptionsInit()
 	
 	RTC.Options.AddSpace()
 	RTCO_CheckBox("ClearOnClose",true)	
-	RTCO_CheckBox("ClearOnAnnounce", true)	
-	RTCO_CheckBox("CloseOnAnnounce", true)	
-	RTCO_CheckBox("CloseOnClear", true)
+	RTCO_CheckBox("ClearOnAnnounce", false)
+	RTCO_CheckBox("CloseOnAnnounce", false)
+	RTCO_CheckBox("CloseOnClear", false)
 	RTC.Options.AddSpace()
 	RTCO_CheckBox("IgnoreDouble", false)
 	RTCO_CheckBox("RejectOutBounds", false)	
@@ -536,7 +560,7 @@ function RTC.OptionsInit()
 	RTC.Options.AddSpace()	
 	RTC.Options.AddText(L["MsgStartCD"])
 	RTC.Options.AddSpace(0.2)
-	RTC.Options.AddEditBox(RTC.DB,"DefaultCD",5,L["EdtDefaultCD"],50,300,true)
+	RTC.DurationInput = RTC.Options.AddEditBox(RTC.DB,"DefaultCD",5,L["EdtDefaultCD"],50,300,true)
 	RTC.Options.AddEditBox(RTC.DB,"CDRefresh",3,L["EdtCDRefresh"],50,300,true)
 	
 	
@@ -770,6 +794,15 @@ local function registerNoteTooltip()
 end
 
 -- Init
+local function migrateActionSettings(db)
+    if db.ManualRoundActions then return end
+    -- Earlier builds saved the old automatic behavior even on fresh installs.
+    db.CloseOnClear = false
+    db.ClearOnAnnounce = false
+    db.CloseOnAnnounce = false
+    db.ManualRoundActions = true
+end
+
 function RTC.Init ()
 	L=RTC.GetLocale()
 	
@@ -792,6 +825,7 @@ function RTC.Init ()
 	-- settings
 	if not RollTrackerForeverDB then RollTrackerForeverDB = {} end -- fresh DB	
 	RTC.DB=RollTrackerForeverDB
+    migrateActionSettings(RTC.DB)
 	if not RTC.DB.Minimap then RTC.DB.Minimap = {} end 
 	if not RTC.DB.CustomLocales then RTC.DB.CustomLocales = {} end 
 	if not RollTrackerForeverLoot then RollTrackerForeverLoot = {} end
@@ -811,12 +845,12 @@ function RTC.Init ()
 	else
 		RollTrackerForeverMainWindow:ClearAllPoints()
 		RollTrackerForeverMainWindow:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
-		RollTrackerForeverMainWindow:SetWidth(w)
-		RollTrackerForeverMainWindow:SetHeight(h)
+		RollTrackerForeverMainWindow:SetWidth(math.max(330, w))
+		RollTrackerForeverMainWindow:SetHeight(math.max(330, h))
 	end
 	
 	-- Language
-	RollTrackerForeverMainWindowTitle:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. RTC.Title)
+	RollTrackerForeverMainWindow.TitleContainer.TitleText:SetText(RTC.Title)
 	
 	RollTrackerForeverFrameRollButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconDice).. L["BtnRoll"])
 	RollTrackerForeverFrameGreedButton:SetText(string.format(RTC.TxtEscapePicture,RTC.IconGreed)..L["BtnGreed"])
@@ -863,7 +897,8 @@ function RTC.Init ()
 				{"%",L["SlashAnnounce"],RTC.RollAnnounce},
 			},
 		},
-		{"notrolled",L["SlashNotRolled"],RTC.NotRolled},
+		{{"notrolled","remind"},L["SlashNotRolled"],RTC.NotRolled},
+		{"lootrolls","Toggle Blizzard loot rolls",RTC.LootHistoryShow},
 		{"close",L["SlashClose"],RTC.HideWindow},
 		{"reset",L["SlashReset"],RTC.ResetWindow},
 		{{"config","setup","options"},L["SlashConfig"],RTC.Options.Open,1},
@@ -918,7 +953,8 @@ function RTC.Init ()
 	
 	
 	registerNoteTooltip()
-	initHyperlink(RollTrackerRollText)
+	RTC.InitRollView(EnterHyperlink, LeaveHyperlink)
+    RTC.RollViewReady = true
 	initHyperlink(RollTrackerForeverLootFrame_MessageFrame)
 	RTC.OptionsUpdate()
 	
@@ -930,6 +966,7 @@ function RTC.Timers()
 	RTC.UpdateLootHistoryTimer()
 
 	if RTC.Countdown ~=nil then
+		RTC.UpdateRollClock()
 		local sec=math.floor(RTC.Countdown-GetTime()+0.999)
 		if sec>10 then
 			sec=math.floor((sec+4)/5)*5
@@ -940,15 +977,7 @@ function RTC.Timers()
 			if sec>0  then
 				RTC.AddChat(RTC.MSGPREFIX .. sec)
 			else
-				RTC.RollAnnounce()
-				if RTC.DB.ClearOnAnnounce then
-					RTC.ClearRolls()
-				end
-				if RTC.DB.CloseOnAnnounce then
-					RTC.HideWindow()
-				end
-				RTC.Countdown=nil
-				lastCountDown=nil
+				RTC.BtnAnnounce()
 			end
 		end
 		
@@ -956,13 +985,21 @@ function RTC.Timers()
 end
 
 function RTC.StartCountdown(x)
-	local ti=GetTime() + (x or RTC.DB.DefaultCD)
-	if RTC.Countdown==nil or RTC.Countdown<ti then
-		RTC.Countdown=ti
-	end
+    local duration = math.max(1, tonumber(x) or tonumber(RTC.DB.DefaultCD) or 10)
+    local expires = GetTime() + duration
+    if not RTC.Countdown or RTC.Countdown < expires then
+        RTC.Countdown, RTC.CountdownDuration = expires, duration
+        RTC.UpdateRollClock()
+        RTC.RefreshItemControls()
+        updateClearLabel()
+    end
 end
+
 function RTC.StopCountdown()
-	RTC.Countdown=nil	
+    RTC.Countdown, RTC.CountdownDuration, lastCountDown = nil, nil, nil
+    RTC.UpdateRollClock()
+    RTC.RefreshItemControls()
+    updateClearLabel()
 end
 
 -- Event handler
@@ -1004,7 +1041,16 @@ end
 
 local function Event_Generic_CHAT_MSG(msg,name)
     if not readableChat(msg) or not readableChat(name) then return end
-	local dopass=false
+	-- Rule announcements contain the word "pass" but are not player responses.
+    if msg:sub(1, #RTC.MSGPREFIX_START) == RTC.MSGPREFIX_START then
+        local me = GetUnitName("player")
+        if not restricted(me) and name:match("^[^-]+") == me then return end
+        if RTC.DB.ClearOnStart then RTC.ClearRolls() end
+        if RTC.DB.OpenOnStart then RTC.ShowWindow(1) end
+        return
+    end
+    if msg:sub(1, #RTC.MSGPREFIX) == RTC.MSGPREFIX then return end
+    local dopass=false
 	if RTC.PassTags[msg] then
 		dopass=true		
 	elseif RollTrackerForeverMainWindow:IsVisible() and RTC.Tool.GetSelectedTab(RollTrackerForeverMainWindow)==1 then
@@ -1020,29 +1066,19 @@ local function Event_Generic_CHAT_MSG(msg,name)
 		name=RTC.Tool.Split(name, "-")[1]
 		RTC.AddRoll(name,"0","1","100")
 	end
-	
-	if string.sub(msg,1,string.len(RTC.MSGPREFIX_START))==RTC.MSGPREFIX_START then
-		if RTC.DB.ClearOnStart then 
-			RTC.ClearRolls()
-		end
-		if RTC.DB.OpenOnStart then 
-			RTC.ShowWindow(1)
-		end
-	end	
 end
 
 function RTC.OnLoad()
-    --print("rtc-onload")
-	RollTrackerForeverMainWindow:SetBackdrop({
-        bgFile = "Interface/TutorialFrame/TutorialFrameBackground",
-        edgeFile = "Interface/DialogFrame/UI-DialogBox-Border",
-        tile = true, tileSize = 64, edgeSize = 16,
-        insets = { left=5, right=5, top=5, bottom=5 },
-    })
-    RollTrackerForeverMainWindow:SetResizeBounds(194,170)
+    RollTrackerForeverMainWindow:SetResizeBounds(330,330)
 	
 	RTC.Tool.RegisterEvent("ADDON_LOADED",Event_ADDON_LOADED)
 	RTC.RegisterLootHistory()
+    RTC.Tool.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+        if RTC.RollViewReady and RollTrackerForeverMainWindow:IsShown() then
+            RTC.ResizeButtons()
+            RTC.UpdateRollList()
+        end
+    end)
 	
 	RTC.Tool.RegisterEvent("CHAT_MSG_LOOT",Event_CHAT_MSG_LOOT)
 	RTC.Tool.RegisterEvent("CHAT_MSG_SYSTEM",Event_CHAT_MSG_SYSTEM)
@@ -1136,125 +1172,21 @@ function RTC.AddRoll(name,roll,low,high)
 	end
 end
 
-function RTC.SortRolls(a, b)
-	return a.Roll < b.Roll
-end
-function RTC.SortRollsRev(a, b)
-	return a.Roll > b.Roll
-end
+function RTC.UpdateRollList()
+    if not RTC.RollViewReady then return end
+    local party, players, complete = RTC.GetPlayerList()
+    local rows, winners, counts = RTC.Standings(RTC.rollArray, RTC.DB, party)
+    RTC.allRolled = complete and counts.waiting == 0
+    RTC.RenderRolls(rows, winners, counts, players, complete)
 
-function RTC.FormatRollText (roll,party,partyName)
-	local colorTied= RTC.Tool.RGBtoEscape(RTC.DB.ColorNormal)
-	local colorCheat=((roll.Low ~= 1 or roll.High ~= 100) or (roll.Count > 1)) and  RTC.Tool.RGBtoEscape(RTC.DB.ColorCheat) or colorTied
-	local txtRange=(roll.Low ~= 1 or roll.High ~= 100) and format(" (%d-%d)", roll.Low, roll.High)  or ""
-	
-	local colorName
-	local iconClass
-	local colorRank=RTC.Tool.RGBtoEscape(RTC.DB.ColorGuild)
-	local rank=""
-	
-	if partyName[roll.Name] and partyName[roll.Name].class then
-		colorName="|c"..RAID_CLASS_COLORS[partyName[roll.Name].class].colorStr
-		iconClass=RTC.Tool.IconClass[partyName[roll.Name].class]
-	end
-	if colorName==nil or RTC.DB.ColorName==false then colorName=colorCheat end
-	if iconClass==nil or RTC.DB.ShowClassIcon==false then iconClass=""	end
-	if RTC.DB.ColorName==false then colorRank=colorCheat end
-	
-	if RTC.DB.ShowGuildRank and partyName[roll.Name] and partyName[roll.Name].rank then
-		rank=" "..partyName[roll.Name].rank
-	end
-	
-	local txtCount=roll.Count > 1 and format(" [%d]", roll.Count) or ""
-	
-	return 	"|Hplayer:"..roll.Name.."|h"..
-			colorTied..string.format("%3d",roll.Roll)..": "..
-			iconClass..colorName.. roll.Name .. RTC.NoteMarker(roll.Name) ..colorRank.. rank.."|r "..
-			colorCheat..txtRange.."|r "..
-			colorCheat..txtCount.."|h\n"
-
-end
-
-function RTC.UpdateRollList ()
-	local rollText = ""
-	
-	local party,partyName,complete = RTC.GetPlayerList()
-	
-	table.sort(RTC.rollArray, RTC.SortRolls)
-	
-	-- format and print rolls, check for ties
-	if RTC.DB.NeedAndGreed then
-		local rtxt=""
-		for i, roll in pairs(RTC.rollArray) do
-			if roll.Roll>0 and roll.High == 100 then
-				rtxt=RTC.FormatRollText(roll,party,partyName)..rtxt
-			end
-		end
-		rollText = RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo) .. L["TxtNeed"] .."\n" .. rtxt 		
-		rtxt=""
-		for i, roll in pairs(RTC.rollArray) do
-			if roll.Roll==0 or roll.High == 50 then
-				rtxt=RTC.FormatRollText(roll,party,partyName)..rtxt
-			end			
-		end
-		rollText = rollText .. "\n"..RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo) .. L["TxtGreed"] .. "\n" .. rtxt
-	else
-		for i, roll in pairs(RTC.rollArray) do
-			rollText=RTC.FormatRollText(roll,party,partyName) .. rollText
-		end
-	end
-
-	--if IsInGroup() or IsInRaid() then
-	rollText = rollText.. RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo) .. L["TxtLine"] .. "\n"
-	local gtxt=RTC.Tool.RGBtoEscape(RTC.DB.ColorInfo)
-	local missClasses={}
-	RTC.allRolled=complete
-	for i,p in ipairs(party) do 
-		if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
-			local iconClass=RTC.Tool.IconClass[partyName[p.name].class]
-			local rank=""
-			if iconClass==nil or RTC.DB.ShowClassIcon==false then 
-				iconClass=""	
-			else
-				missClasses[partyName[p.name].class]=missClasses[partyName[p.name].class] and missClasses[partyName[p.name].class]+1 or 1
-			end
-			if RTC.DB.ShowGuildRank and partyName[p.name] and partyName[p.name].rank then
-				rank=" "..partyName[p.name].rank
-			end
-			gtxt = gtxt.. "|Hplayer:"..p.name.."|h".. iconClass .. p.name .. RTC.NoteMarker(p.name) ..rank .."|h\n"
-			RTC.allRolled=false
-		end
-	end
-	local ctxt=""
-	if IsInRaid() then 
-		local isHorde=(UnitFactionGroup("player"))=="Horde"
-		for i,class in pairs (RTC.Tool.Classes) do
-		--for class,count in pairs(missClasses) do
-			if not(isHorde and class=="PALADIN") and not(not isHorde and class=="SHAMAN") then 
-				ctxt=ctxt..RTC.Tool.IconClass[class]..(missClasses[class] or 0).." "
-			end
-		end
-		if ctxt~="" then ctxt=ctxt.."\n" .. L["TxtLine"] .. "\n" end
-	end
-	
-	rollText=rollText..ctxt..gtxt
-
-	
-	--end
-	
-	RollTrackerRollText:SetText(rollText)
-	RollTrackerForeverFrameStatusText:SetText(string.format(L["MsgNbRolls"], table.getn(RTC.rollArray)))
-
-	if #RTC.rollArray==0 and #RTC.rollUndoArray>0 then
-		RollTrackerForeverFrameClearButton:SetText(L["BtnUndo"])
-	else
-		RollTrackerForeverFrameClearButton:SetText(L["BtnClear"])	
-	end
+    updateClearLabel()
 	
 end
 
 function RTC.ClearRolls (doMsg)
-	if #RTC.rollArray>0 then
+    RTC.StopCountdown()
+    if #RTC.rollArray > 0 or RTC.CurrentItem then
+        RTC.UndoItem, RTC.CurrentItem = RTC.CurrentItem, nil
 		if doMsg then
 			DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgRollCleared"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
@@ -1268,10 +1200,11 @@ function RTC.ClearRolls (doMsg)
 end
 
 function RTC.UndoRolls (doMsg)
-	if #RTC.rollUndoArray>0 then
+	if #RTC.rollUndoArray>0 or RTC.UndoItem then
 		if doMsg then
 			DEFAULT_CHAT_FRAME:AddMessage(RTC.MSGPREFIX .. L["MsgUndoRoll"],RTC.DB.ColorChat.r,RTC.DB.ColorChat.g,RTC.DB.ColorChat.b,RTC.DB.ColorChat.a)
 		end
+		RTC.CurrentItem, RTC.UndoItem = RTC.UndoItem, nil
 		RTC.rollArray = RTC.rollUndoArray
 		RTC.rollNames = RTC.rollUndoNames
 		RTC.rollUndoArray = {}
@@ -1288,27 +1221,36 @@ function RTC.NotRolled ()
             print(RTC.MSGPREFIX .. "The full roster is unavailable.")
             return
         end
-		local names=""
-		for i,p in ipairs(party) do 
-			if RTC.rollNames[p.name]==nil or RTC.rollNames[p.name]==0 then
-				names = names ..", ".. p.name
-			end
-		end
-		names=string.sub(names,3)
-		
-		if names ~= "" then 
-			RTC.AddChat(RTC.MSGPREFIX .. string.format(L["MsgNotRolled"] ,L["pass"]))
-			RTC.AddChat(names)							
-		end
+        local names = {}
+        for _, p in ipairs(party) do
+            if not RTC.rollNames[p.name] or RTC.rollNames[p.name] == 0 then
+                names[#names+1] = p.name
+            end
+        end
+        if #names == 0 then
+            print(RTC.MSGPREFIX .. "Everyone has rolled or passed.")
+            return
+        end
+        RTC.AddChat(RTC.MSGPREFIX .. string.format(L.MsgNotRolled, L.pass))
+        local line = ""
+        for _, name in ipairs(names) do
+            if #line + #name + 2 > 255 then
+                RTC.AddChat(line)
+                line = ""
+            end
+            line = line == "" and name or line .. ", " .. name
+        end
+        RTC.AddChat(line)
 		
 	end
 end
 
 function RTC.StartRoll (...)
 	local msg
-	local item=RTC.Tool.Combine({...})
-	RTC.ShowWindow(1)
+	local item=RTC.Tool.Combine({...}):match("^%s*(.-)%s*$")
 	RTC.ClearRolls()
+    RTC.CurrentItem = item ~= "" and item or nil
+    RTC.ShowWindow(1)
 	if RTC.DB.NeedAndGreed then
 		msg=L["MsgStartGreenAndNeed"]
 	else
@@ -1321,83 +1263,25 @@ function RTC.StartRoll (...)
 	RTC.AddChat(L["MsgBar"])
 end	
 
-function RTC.RollAnnounce (numbers)
-	local winNum=0
-	local winName=""
-	local max=-1
-	local addPrefix=""
-	local msg=""
-	local list={}
-	numbers=(tonumber(numbers) or RTC.DB.AnnounceList or 1)
-	if numbers==1 then numbers=0 end
-	
-	table.sort(RTC.rollArray, RTC.SortRollsRev)
-	
-	if RTC.DB.NeedAndGreed then
-		for i, roll in pairs(RTC.rollArray) do		
-			if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-			  (roll.Roll>0 and roll.Low==1 and roll.High==100) then		
-				if roll.Roll==max then
-					winNum=winNum+1
-					winName=winName..", "..roll.Name
-				elseif roll.Roll>max then
-					max=roll.Roll
-					winNum=1
-					winName=roll.Name
-				end
-				if numbers>0 then
-					numbers=numbers-1
-					tinsert(list,roll.Roll.." "..roll.Name.." ("..roll.Low.."-"..roll.High..")")
-				end
-			end
-		end
-		
-		if winNum==0 then
-			for i, roll in pairs(RTC.rollArray) do		
-				if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-				  (roll.Roll > 0 and roll.Low==1 and roll.High==50) then
-			
-					if roll.Roll==max then
-						winNum=winNum+1
-						winName=winName..", "..roll.Name
-					elseif roll.Roll>max then
-						max=roll.Roll
-						winNum=1
-						winName=roll.Name
-					end
-					if numbers>0 then
-						numbers=numbers-1
-						tinsert(list,roll.Roll.." "..roll.Name.." ("..roll.Low.."-"..roll.High..")")
-					end
-				end
-			end
-			addPrefix=L["TxtGreed"].."! "
-		else
-			addPrefix=L["TxtNeed"].."! "
-		end
-		
-	else
-		for i, roll in pairs(RTC.rollArray) do
-		
-			if (RTC.DB.AnnounceIgnoreDouble==false or roll.Count==1) and
-			  roll.Roll > 0 and (RTC.DB.AnnounceRejectOutBounds==false or (roll.Low==1 and roll.High==100)) then
-		
-				if roll.Roll==max then
-					winNum=winNum+1
-					winName=winName..", "..roll.Name
-				elseif roll.Roll>max then
-					max=roll.Roll
-					winNum=1
-					winName=roll.Name
-				end
-				if numbers>0 then
-					numbers=numbers-1
-					tinsert(list,roll.Roll.." "..roll.Name.." ("..roll.Low.."-"..roll.High..")")
-				end
-			end
-		end
-	end
-	
+function RTC.RollAnnounce(numbers)
+    local rows, winners = RTC.Standings(RTC.rollArray, RTC.DB)
+    local winNum, winName = #winners, table.concat(winners, ", ")
+    local max = winNum > 0 and rows[1].roll.Roll
+    local msg, addPrefix, list = "", "", {}
+    if winNum > 0 then
+        if RTC.DB.NeedAndGreed then
+            addPrefix = L[rows[1].tier == 1 and "TxtNeed" or "TxtGreed"] .. "! "
+        end
+        local limit = tonumber(numbers) or tonumber(RTC.DB.AnnounceList) or 1
+        if limit > 1 then
+            for i = 1, math.min(limit, #rows) do
+                if rows[i].tier ~= rows[1].tier then break end
+                local roll = rows[i].roll
+                list[i] = roll.Roll.." "..roll.Name.." ("..roll.Low.."-"..roll.High..")"
+            end
+        end
+    end
+
 	if winNum==1 then 
 		msg=RTC.MSGPREFIX .. addPrefix .. string.format(L["MsgAnnounce"] ,winName,max) 
 	elseif winNum>1 then

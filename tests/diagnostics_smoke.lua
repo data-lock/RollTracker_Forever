@@ -21,7 +21,13 @@ for _, key in ipairs({"SetSize", "SetPoint", "SetFrameStrata", "SetClampedToScre
 end
 function CreateFrame(kind, name, parent, template)
     local obj = setmetatable({kind=kind}, {__index=widget})
-    widgets[template or kind] = obj
+    if kind == "Frame" then
+        assert(template == "DefaultPanelFlatTemplate")
+        obj.TitleContainer = {TitleText=obj:CreateFontString()}
+        widgets.Frame = obj
+    else
+        widgets[template or kind] = obj
+    end
     return obj
 end
 function GetBuildInfo() return "1.60.1", "71619", "", 16001 end
@@ -40,5 +46,5 @@ edit:OnEscapePressed()
 assert(not frame.visible)
 RTC.ShowDiagnostics()
 assert(frame.visible and frame == widgets.Frame and #UISpecialFrames == 1)
-widgets.UIPanelCloseButton:OnClick()
+widgets.UIPanelCloseButtonDefaultAnchors:OnClick()
 assert(not frame.visible)
